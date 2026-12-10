@@ -280,5 +280,59 @@
     "file": "src/widgets/index.js",
     "from": "const worst = others[0].status;",
     "to": "const worst = LINE_STATUS.NORMAL;"
+  },
+  {
+    "name": "r1 I1: the title does not narrow the lines",
+    "file": "src/api/lines.js",
+    "from": "const affected = titled.size > 0 ? titled : own;",
+    "to": "const affected = own;"
+  },
+  {
+    "name": "r1 I1: a through route counts as an own route",
+    "file": "src/api/lines.js",
+    "from": "for (const id of line.throughRouteIds ?? []) addRoute(id, line.id, false);",
+    "to": "for (const id of line.throughRouteIds ?? []) addRoute(id, line.id, true);"
+  },
+  {
+    "name": "r1 I2: a localised heading is String()-ed",
+    "file": "src/widgets/index.js",
+    "from": "name && typeof name === 'object'",
+    "to": "false"
+  },
+  {
+    "name": "r1 I3: no indemnity in the intro",
+    "file": "gladys-assistant-integration.json",
+    "from": " and indemnify it against claims relating to your use of the data.",
+    "to": "."
+  },
+  {
+    "name": "r1 M7: trademark claim back",
+    "file": "THIRD_PARTY_NOTICES.md",
+    "from": "The Translink name, network, logo and images are the State of Queensland’s,",
+    "to": "Translink and its logo are trademarks of the State of Queensland,"
+  },
+  {
+    "name": "r1 M3: stale TripUpdates served as fresh",
+    "file": "src/api/realtime.js",
+    "from": "if (age > STALE_FEED_SECONDS) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "r1 M4: three-digit versions not stripped",
+    "file": "src/network.js",
+    "from": "-\\d{1,4}$/",
+    "to": "-\\d{1,2}$/"
+  },
+  {
+    "name": "r1 M6: summary row without its count",
+    "file": "src/widgets/index.js",
+    "from": "worst === LINE_STATUS.NORMAL\n",
+    "to": "true\n"
+  },
+  {
+    "name": "r1 M6: unstable order at equal status",
+    "file": "src/widgets/index.js",
+    "from": "rank(a.line) - rank(b.line) || a.index - b.index",
+    "to": "rank(a.line) - rank(b.line) || b.index - a.index"
   }
 ]

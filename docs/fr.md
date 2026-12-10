@@ -23,8 +23,11 @@ complétude, actualité, adéquation ou continuité du service. Cette intégrati
 non plus. **Vérifiez les horaires avant de partir**, et ne vous y fiez pas là
 où un passage manqué aurait des conséquences. En utilisant cette intégration,
 vous acceptez que l’État du Queensland et les auteurs de l’intégration ne
-soient pas responsables des pertes liées à son usage, et vous renoncez à toute
-réclamation à ce titre. L’État peut modifier ou retirer les données sans préavis : après 3 lectures
+soient pas responsables des pertes liées à son usage, vous renoncez envers eux
+à toute réclamation, et vous garantissez l’État du Queensland contre toute
+réclamation liée à votre usage des données (la renonciation et l’indemnité,
+« release and indemnify », que ses conditions demandent à chaque
+utilisateur). L’État peut modifier ou retirer les données sans préavis : après 3 lectures
 ratées (ou 5 minutes), les appareils l’indiquent alors (voir plus bas) au lieu
 de garder de vieilles valeurs.
 
@@ -74,7 +77,10 @@ Les passages suivis en temps réel sont en vert. Les horaires prévus portent un
   Queensland (GTFS-Realtime, ouvertes, « Authentication is not required »), en
   HTTPS, lues une fois par minute pour tous vos arrêts à la fois. Elles sont
   reconstruites environ toutes les 10 secondes ; l’intégration ne les lit
-  jamais plus d’une fois toutes les 30 secondes.
+  jamais plus d’une fois toutes les 30 secondes. Chaque lecture apporte tout le réseau
+  (environ 2,2 Mo, 0,6 Mo compressés, en décembre 2026) : environ 0,8 Go par
+  jour à une lecture par minute. Sur une connexion limitée, augmentez
+  l’intervalle des passages.
 - **Directions et descriptions des arrêts** : Transitous, un service
   communautaire gratuit, interrogé environ une fois par jour et par arrêt (un
   redémarrage de l’intégration le réinterroge).
@@ -107,7 +113,9 @@ Pour un arrêt loin de chez vous :
 Le numéro est celui à 6 positions inscrit sur le panneau de l’arrêt et dans le
 calculateur d’itinéraire ; les zéros de tête peuvent être omis (`10` est
 `000010`). Chaque quai d’une gare a son propre numéro (Central station, quai 3
-est `600016`) : une gare entière n’en a pas.
+est `600016`) : une gare entière n’en a pas. Un numéro tapé trop court est
+complété sans question (`60010` devient `060010`, qui peut être un autre
+arrêt) : contrôlez le nom de l’arrêt affiché dans l’onglet Découverte.
 
 ### Pour aller plus loin
 
@@ -143,9 +151,15 @@ Coast) et le tramway de la Gold Coast, un **état** (`Normal`, `Perturbé`,
 `Avis` ou `Inconnu`) et le **message** de l’alerte. Une alerte sur un trajet
 de la ligne avec service interrompu, réduit (fermetures de voie
 comprises) ou gros retards est une perturbation ; toute autre annonce (horaire
-modifié…) est un avis. Un train qui traverse le centre (Beenleigh – Ferny
-Grove) appartient à ses deux lignes. Une alerte sur une gare ou un arrêt
-(ascenseur, quai fermé) laisse la ligne `Normal`. `Inconnu` : le flux des
+modifié…) est un avis. Les alertes du SEQ nomment tous les trajets dont les
+trains passent sur la section concernée : une ligne n’est `Perturbé` que si
+l’un de ses propres trajets (vers le centre, ou entre ses deux bouts) est
+nommé et, quand le titre de l’alerte nomme des lignes (« T5 Varsity Lakes and
+T6 Beenleigh », « Nambour to Central train »), si le titre la nomme ; une
+ligne nommée seulement par un train qui la traverse (Beenleigh – Ferny Grove)
+reçoit un `Avis`. Une alerte qui ne nomme que des gares laisse la ligne
+`Normal` : ascenseur, quai fermé, mais aussi un changement d’horaire annoncé
+sur quelques gares (visible dans l’alerte, pas sur la ligne). `Inconnu` : le flux des
 alertes date de plus de 10 minutes, ou n’a pas été lu depuis un moment.
 
 ## Scènes
@@ -190,8 +204,9 @@ alertes date de plus de 10 minutes, ou n’a pas été lu depuis un moment.
   ([données ouvertes de Translink](https://www.translink.com.au/about-translink/open-data)).
   La liste des arrêts en est dérivée (numéros, noms et positions). Fournies
   sans garantie : voir l’avertissement en haut de cette page.
-- Translink et son logo sont des marques de l’État du Queensland ; cette
-  intégration est non officielle, ni affiliée à Translink ou à l’État du
+- Le nom, le réseau, le logo et les images Translink appartiennent à l’État
+  du Queensland et ne s’emploient en public qu’avec son accord préalable (non
+  demandé : aucun n’est affiché) ; cette intégration est non officielle, ni affiliée à Translink ou à l’État du
   Queensland, ni approuvée par eux.
 - Directions et descriptions des arrêts :
   [Transitous](https://transitous.org/sources/), un service communautaire

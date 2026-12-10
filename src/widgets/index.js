@@ -109,10 +109,20 @@ function messageContent(ttlSeconds, message) {
   };
 }
 
-const heading = (name) => ({
+/**
+ * A heading: a plain text, or a localised one ({ en, fr }) cut language by
+ * language — never `String()` of the object ("[object Object]", review r1 I2).
+ * @param {string | Record<string, string>} name
+ */
+export const heading = (name) => ({
   type: 'text',
   variant: WIDGET_TEXT_VARIANTS.HEADING,
-  text: truncate(name, HEADING_MAX),
+  text:
+    name && typeof name === 'object'
+      ? Object.fromEntries(
+          Object.entries(name).map(([language, text]) => [language, truncate(text, HEADING_MAX)]),
+        )
+      : truncate(name, HEADING_MAX),
 });
 
 /**
@@ -234,15 +244,27 @@ export function lineRows(lines) {
     const index = ROW_ORDER.indexOf(line.status);
     return index === -1 ? ROW_ORDER.length : index;
   };
-  const sorted = [...lines].sort((a, b) => rank(a) - rank(b));
+  // Worst first; at equal status, the order of the lines (stable from one
+  // refresh to the next).
+  const sorted = lines
+    .map((line, index) => ({ line, index }))
+    .sort((a, b) => rank(a.line) - rank(b.line) || a.index - b.index)
+    .map((entry) => entry.line);
   const shown = sorted.slice(0, STATUS_ROWS - 1);
   const others = sorted.slice(STATUS_ROWS - 1);
   const worst = others[0].status;
+  // "4 other lines: 1 Notice" — how many of them share the worst status, so
+  // three Normal lines and one Notice do not read as four Notices.
+  const count = others.filter((line) => line.status === worst).length;
+  const label = STATUS_LABELS[worst];
   return [
     ...shown.map(row),
     {
       label: { en: `${others.length} other lines`, fr: `${others.length} autres lignes` },
-      value: STATUS_LABELS[worst],
+      value:
+        worst === LINE_STATUS.NORMAL
+          ? label
+          : { en: `${count} ${label.en}`, fr: `${count} ${label.fr}` },
       color: LINE_COLORS[worst],
     },
   ];

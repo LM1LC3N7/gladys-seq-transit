@@ -16,6 +16,7 @@ import {
   redact,
   setPolledStops,
   STALE_FEED_MAX_MS,
+  STALE_FEED_SECONDS,
   FEED_REBUILD_MS,
 } from '../src/api/realtime.js';
 import { GtfsRealtimeDecodeError } from '../src/api/gtfsRealtime.js';
@@ -310,8 +311,12 @@ test('a wall clock set back an hour neither keeps the feed fresh nor reads it ea
   // An hour back on the wall clock, a minute later on the monotonic one: read.
   await fetchDepartures(config, stop, { now: NOW_MS - 3_600_000, mono: 61_000 });
   assert.equal(calls.length, 2);
-  // An hour forward on the wall clock, 10 s later: not read again.
-  await fetchDepartures(config, stop, { now: NOW_MS + 3_600_000, mono: 71_000 });
+  // An hour forward on the wall clock, 10 s later: not read again (the header
+  // is then an hour old by that clock: unknown, review r1 M3).
+  await assert.rejects(
+    fetchDepartures(config, stop, { now: NOW_MS + 3_600_000, mono: 71_000 }),
+    RealtimeApiError,
+  );
   assert.equal(calls.length, 2);
 });
 
@@ -326,4 +331,24 @@ test('the feed is never read again under 30 s, the minimum interval included', a
   assert.equal(FEED_REBUILD_MS, 30_000);
   await getTripUpdates(fast, { now: NOW_MS + 30_000, mono: 30_000 });
   assert.equal(calls.length, 2);
+});
+
+test('a stale TripUpdates header makes the departures unknown, never fresh nor "none"', async () => {
+  const stop = { id: '000010', routes: [] };
+  stubFetch({ [FEED]: feed() });
+  // Fresh: served.
+  assert.ok((await fetchDepartures(config, stop, { now: NOW_MS, mono: NOW_MS })).length > 0);
+  // The clock moves on, the operator serves the same header (27 minutes old).
+  for (const minutes of [11, 27, 4347]) {
+    const later = NOW_MS + minutes * 60_000;
+    await assert.rejects(
+      fetchDepartures(config, stop, { now: later, mono: later }),
+      (err) => err instanceof RealtimeApiError && /unknown/.test(err.userMessage.en),
+      String(minutes),
+    );
+  }
+  // Just within the limit: still served.
+  clearRealtimeCache();
+  const edge = NOW_MS + (STALE_FEED_SECONDS - 60) * 1000;
+  assert.ok((await fetchDepartures(config, stop, { now: edge, mono: edge })).length > 0);
 });

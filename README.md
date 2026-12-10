@@ -15,10 +15,9 @@ Discover tab, named the way people know them ("Brisbane – UQ Lakes stop A
 (route → direction)").
 
 **Unofficial**: not affiliated with, nor endorsed by, Translink or the State
-of Queensland. Translink and its logo are trademarks of the State of
-Queensland; neither is used in Gladys (the open data terms reserve the
-Translink name, logo, brand, network maps and images to a prior approval,
-not asked for). Data © State of Queensland (Department of Transport and Main
+of Queensland. The Translink name, network, logo and images are the State
+of Queensland’s, used in public material only with its prior approval (not
+asked for): none of them is displayed in Gladys. Data © State of Queensland (Department of Transport and Main
 Roads), published by Translink under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and its
 [Open data terms and conditions](https://www.translink.com.au/about-translink/open-data/terms-and-conditions)
@@ -27,8 +26,9 @@ Roads), published by Translink under
 **Disclaimer**: the State of Queensland gives no warranty about the data
 (accuracy, reliability, completeness, currency, suitability, continuity of
 service), and neither does this integration: check the times before you
-travel. Users release the State of Queensland and the authors from claims
-arising from its use. The full text is at the top of the user documentation.
+travel. By using it, you release the State of Queensland and the authors
+from all claims, and indemnify the State of Queensland against claims,
+relating to your use of the data. The full text is at the top of the user documentation.
 
 User documentation: [français](docs/fr.md) · [English](docs/en.md).
 
@@ -55,7 +55,7 @@ Requires Gladys **5.3.0** or later.
   stations (`place_…`) have no code: their platforms do.
 - **Departures**: the GTFS-Realtime TripUpdates
   (`gtfsrt.api.translink.com.au/api/realtime/SEQ/TripUpdates`, open,
-  "Authentication is not required", HTTPS, 1.6 MB, every mode), read once a
+  "Authentication is not required", HTTPS, 2.2 MB, 0.6 MB gzipped, every mode: about 0.8 GB a day at one read a minute), read once a
   minute for every watched stop at once (never under 30 s; rebuilt about
   every 10 s). Same stop_ids as the static GTFS; the route_ids are versioned
   ("333-4", "BRSH-5"): labels and lines key on the short name before the

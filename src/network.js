@@ -67,37 +67,72 @@ export const RAIL_TERMINI = [
 ];
 
 /**
- * Every rail route_short_name with one end in `codes`, both ways round. A
- * through route (BNFG) belongs to the two lines it runs on: an alert about it
- * is news for both.
+ * The rail routes of a line, from its terminus codes. Its own routes run from
+ * the city to its ends, or between its two ends ("BRSH", "SHBR", "SHSH",
+ * "IPRW"): an alert naming one is about the line. Its through routes run on
+ * from the city to another line's end ("BNFG", Beenleigh to Ferny Grove):
+ * the alerts of SEQ name every route whose trains use the section concerned,
+ * so a closure on the Beenleigh line names BNFG, SHBN, VLBN… — at most a
+ * notice for the other lines (src/api/lines.js, review r1 I1).
  * @param {string[]} codes
  */
 function railRoutes(codes) {
   // The city routes first: `routeIds[0]` is the line's own route.
-  const routes = new Set(codes.flatMap((code) => [`BR${code}`, `${code}BR`]));
+  const own = new Set(codes.flatMap((code) => [`BR${code}`, `${code}BR`]));
+  for (const code of codes) for (const other of codes) own.add(`${code}${other}`);
+  const through = new Set();
   for (const code of codes) {
     for (const other of RAIL_TERMINI) {
-      routes.add(`${code}${other}`);
-      routes.add(`${other}${code}`);
+      for (const route of [`${code}${other}`, `${other}${code}`]) {
+        if (!own.has(route)) through.add(route);
+      }
     }
   }
-  return [...routes];
+  return { routeIds: [...own], throughRouteIds: [...through] };
 }
 
-/** The lines of the device: id (forever), terminus codes, names. */
+/**
+ * The lines of the device: id (forever), terminus codes, names, and the
+ * places of the line an alert title names ("T6 Beenleigh", "Nambour to
+ * Central train"): when the title names lines, only those are disrupted.
+ */
 const RAIL_LINES = [
-  ['airport', ['BD'], 'Airport line', 'Ligne de l’aéroport'],
-  ['beenleigh', ['BN'], 'Beenleigh line', 'Ligne de Beenleigh'],
-  ['caboolture', ['CA'], 'Caboolture line', 'Ligne de Caboolture'],
-  ['cleveland', ['CL'], 'Cleveland line', 'Ligne de Cleveland'],
-  ['doomben', ['DB'], 'Doomben line', 'Ligne de Doomben'],
-  ['ferny_grove', ['FG'], 'Ferny Grove line', 'Ligne de Ferny Grove'],
-  ['gold_coast', ['VL'], 'Gold Coast line', 'Ligne de la Gold Coast'],
-  ['ipswich', ['IP', 'RW'], 'Ipswich/Rosewood line', 'Ligne d’Ipswich/Rosewood'],
-  ['redcliffe', ['RP'], 'Redcliffe Peninsula line', 'Ligne de Redcliffe Peninsula'],
-  ['shorncliffe', ['SH'], 'Shorncliffe line', 'Ligne de Shorncliffe'],
-  ['springfield', ['SP'], 'Springfield line', 'Ligne de Springfield'],
-  ['sunshine_coast', ['NA', 'GY'], 'Sunshine Coast line', 'Ligne de la Sunshine Coast'],
+  ['airport', ['BD'], 'Airport line', 'Ligne de l’aéroport', ['Airport']],
+  ['beenleigh', ['BN'], 'Beenleigh line', 'Ligne de Beenleigh', ['Beenleigh']],
+  ['caboolture', ['CA'], 'Caboolture line', 'Ligne de Caboolture', ['Caboolture']],
+  ['cleveland', ['CL'], 'Cleveland line', 'Ligne de Cleveland', ['Cleveland']],
+  ['doomben', ['DB'], 'Doomben line', 'Ligne de Doomben', ['Doomben']],
+  ['ferny_grove', ['FG'], 'Ferny Grove line', 'Ligne de Ferny Grove', ['Ferny Grove']],
+  [
+    'gold_coast',
+    ['VL'],
+    'Gold Coast line',
+    'Ligne de la Gold Coast',
+    ['Gold Coast', 'Varsity Lakes'],
+  ],
+  [
+    'ipswich',
+    ['IP', 'RW'],
+    'Ipswich/Rosewood line',
+    'Ligne d’Ipswich/Rosewood',
+    ['Ipswich', 'Rosewood'],
+  ],
+  [
+    'redcliffe',
+    ['RP'],
+    'Redcliffe Peninsula line',
+    'Ligne de Redcliffe Peninsula',
+    ['Redcliffe', 'Kippa-Ring'],
+  ],
+  ['shorncliffe', ['SH'], 'Shorncliffe line', 'Ligne de Shorncliffe', ['Shorncliffe']],
+  ['springfield', ['SP'], 'Springfield line', 'Ligne de Springfield', ['Springfield']],
+  [
+    'sunshine_coast',
+    ['NA', 'GY'],
+    'Sunshine Coast line',
+    'Ligne de la Sunshine Coast',
+    ['Sunshine Coast', 'Nambour', 'Gympie'],
+  ],
 ];
 
 export const NETWORK = {
@@ -143,7 +178,7 @@ export const NETWORK = {
 
   /**
    * The real time, open: "Authentication is not required to use the feed".
-   * The GTFS-Realtime TripUpdates (1.6 MB, every mode) and the service
+   * The GTFS-Realtime TripUpdates (2.2 MB, 0.6 MB gzipped, every mode) and the service
    * alerts carry the stop_ids and the versioned route_ids of the static
    * GTFS. The Queensland Government may change or remove the data without
    * notice: a feed gone (404, 410, empty) shows on the devices, never as
@@ -170,14 +205,17 @@ export const NETWORK = {
 
   /**
    * The suburban train lines and the Gold Coast light rail, whose alerts
-   * make the "lines" device. `routeIds` are route_short_name values
-   * (compared through `routeKey`). The `id` keys are forever: Gladys keys the
+   * make the "lines" device. `routeIds` (the line's own routes) and
+   * `throughRouteIds` (routes running on to another line, a notice at most)
+   * are route_short_name values (compared through `routeKey`); `places` are
+   * the names an alert title gives the line. The `id` keys are forever: Gladys keys the
    * features, the history and the scenes on them.
    */
   lines: [
-    ...RAIL_LINES.map(([id, codes, en, fr]) => ({
+    ...RAIL_LINES.map(([id, codes, en, fr, places]) => ({
       id,
-      routeIds: railRoutes(codes),
+      ...railRoutes(codes),
+      places,
       name: { en, fr },
     })),
     {

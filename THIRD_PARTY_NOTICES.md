@@ -45,7 +45,8 @@ Disclaimer: the State of Queensland gives no warranty in relation to the
 data (including accuracy, reliability, completeness, currency, suitability
 or continuity of service), and neither do the authors of this software. To
 the extent permitted by law, users of this software release the State of
-Queensland and the authors from any claim arising from its use. The State
+Queensland and the authors from all claims, and indemnify the State of
+Queensland against claims, relating to their use of the data. The State
 does not endorse this software.
 
 Data sources (not distributed with this software), listed on
@@ -62,7 +63,8 @@ https://www.translink.com.au/about-translink/open-data:
 
 ## Trademarks
 
-Translink and its logo are trademarks of the State of Queensland; this
+The Translink name, network, logo and images are the State of Queensland’s,
+used in public material only with its prior approval (not asked for); this
 integration is unofficial, not affiliated with nor endorsed by Translink or
 the State of Queensland. No Translink name, logo, brand, network map or image
 is used beyond naming the source of the data.

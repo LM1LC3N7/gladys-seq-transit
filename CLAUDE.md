@@ -136,7 +136,7 @@ cards.
   Nambour, RP Redcliffe Peninsula, RW Rosewood, SH Shorncliffe, SP
   Springfield, VL Varsity Lakes), both ways ("BRSH", "SHBR", "BNFG").
 - **Real time**: `gtfsrt.api.translink.com.au/api/realtime/SEQ/TripUpdates`,
-  HTTPS, keyless, `application/x-protobuf`, 1.6 MB, every mode (per-mode
+  HTTPS, keyless, `application/x-protobuf`, 2.2 MB (0.6 MB gzipped, 2026-12-10), every mode (per-mode
   feeds `/TripUpdates/Bus` etc. exist, unused), `Cache-Control:
 max-age=10`, rebuilt about every 10 s. 2026-12-10: 32,115 stop time
   updates, every stop_id a stop of the table (none a station), every

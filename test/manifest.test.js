@@ -489,3 +489,26 @@ test('no displayed name carries the operator brand (its use needs a prior approv
     assert.doesNotMatch(code, brand, file);
   }
 });
+
+test('the Translink terms are passed on: no warranty, release and indemnity, brand wording', async () => {
+  const manifest = JSON.parse(await readFile('gladys-assistant-integration.json', 'utf8'));
+  const intro = manifest.config_schema.find((field) => field.key === 'intro').description;
+  // Read at installation, in both languages: release and indemnity of the State.
+  assert.match(intro.en, /without any warranty/);
+  assert.match(intro.en, /release the State of Queensland/);
+  assert.match(intro.en, /indemnify it against claims/);
+  assert.match(intro.fr, /sans aucune garantie/);
+  assert.match(intro.fr, /renoncez à toute réclamation/);
+  assert.match(intro.fr, /garantissez contre toute réclamation/);
+  for (const file of ['README.md', 'docs/en.md', 'THIRD_PARTY_NOTICES.md']) {
+    const text = (await readFile(file, 'utf8')).replace(/\s+/g, ' ');
+    assert.match(text, /indemnify the State of Queensland against claims/, file);
+    assert.match(text, /only with its prior approval/, file);
+    // The terms make no trademark claim: none is put in their mouth.
+    assert.doesNotMatch(text, /trademarks of the State/, file);
+  }
+  const fr = (await readFile('docs/fr.md', 'utf8')).replace(/\s+/g, ' ');
+  assert.match(fr, /vous garantissez l’État du Queensland contre toute réclamation/);
+  assert.match(fr, /qu’avec son accord préalable/);
+  assert.doesNotMatch(fr, /sont des marques de l’État/);
+});

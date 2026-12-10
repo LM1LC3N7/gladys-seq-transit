@@ -10,6 +10,7 @@ import {
   fetchLineStatus,
   boundMessage,
   isActive,
+  namesPlace,
   MAX_MESSAGE,
   LINE_STATUS,
   parseAlerts,
@@ -88,6 +89,10 @@ test('a line alert disrupts its line only, with its message', () => {
 test('the route_ids are compared by their short name, whatever their version', () => {
   assert.equal(routeKeyOf('BRSH-5'), 'BRSH');
   assert.equal(routeKeyOf('BRSH-12'), 'BRSH');
+  // Versions seen: 4, 5, 18, 32; three and four digits are versions too.
+  assert.equal(routeKeyOf('BRSH-100'), 'BRSH');
+  assert.equal(routeKeyOf('BRSH-1000'), 'BRSH');
+  assert.equal(routeKeyOf('BRSH-10000'), 'BRSH-10000');
   assert.equal(routeKeyOf('F1-18'), 'F1');
   assert.equal(routeKeyOf('BRSH'), 'BRSH');
   // Not a version: kept whole.
@@ -99,12 +104,16 @@ test('the route_ids are compared by their short name, whatever their version', (
   }
 });
 
-test('a through route counts for its two lines, a city route for none', () => {
+test('a through route alone is a notice for its two lines, a city route for none', () => {
   // Beenleigh to Ferny Grove, through the city.
   const status = read([routeAlert(['BNFG-5'], 'Delays through the city')]);
-  assert.equal(statuses(status).beenleigh, LINE_STATUS.DISRUPTED);
-  assert.equal(statuses(status).ferny_grove, LINE_STATUS.DISRUPTED);
+  assert.equal(statuses(status).beenleigh, LINE_STATUS.NOTICE);
+  assert.equal(statuses(status).ferny_grove, LINE_STATUS.NOTICE);
   assert.equal(statuses(status).cleveland, LINE_STATUS.NORMAL);
+  assert.equal(
+    status.lines.find((line) => line.id === 'ferny_grove').message,
+    'Delays through the city',
+  );
   // Brisbane City to Brisbane City: no line of the device.
   const city = read([routeAlert(['BRBR-5'], 'Inner city')]);
   assert.ok(city.lines.every((line) => line.status === LINE_STATUS.NORMAL));
@@ -113,6 +122,13 @@ test('a through route counts for its two lines, a city route for none', () => {
   assert.equal(statuses(read([routeAlert(['BRGY-5'], 'x')])).sunshine_coast, LINE_STATUS.DISRUPTED);
   // Every terminus but the city makes a line.
   const coded = new Set(NETWORK.lines.flatMap((line) => line.routeIds));
+  const through = new Set(NETWORK.lines.flatMap((line) => line.throughRouteIds ?? []));
+  // Own and through never overlap within a line; the ends of one line are its own.
+  for (const line of NETWORK.lines) {
+    for (const id of line.routeIds) assert.ok(!(line.throughRouteIds ?? []).includes(id), id);
+  }
+  assert.ok(coded.has('IPRW') && coded.has('RWIP') && coded.has('SHSH') && !coded.has('BNFG'));
+  assert.ok(through.has('BNFG') && through.has('FGBN'));
   for (const code of RAIL_TERMINI.filter((entry) => entry !== 'BR')) {
     assert.ok(coded.has(`BR${code}`) && coded.has(`${code}BR`), code);
   }
@@ -220,4 +236,75 @@ test('the message of a line is bounded, cut at a word', () => {
   assert.equal(boundMessage('short'), 'short');
   assert.equal(boundMessage('x'.repeat(MAX_MESSAGE)), 'x'.repeat(MAX_MESSAGE));
   assert.equal(boundMessage('x'.repeat(MAX_MESSAGE + 1)).length, MAX_MESSAGE);
+});
+
+// The route lists of live SEQ alerts (2026-12-10), with synthetic texts and
+// periods: SEQ names every route whose trains use the section concerned.
+const T5_T6_ROUTES = (
+  'BDBN,BDBR,BDCL,BDVL,BNBD,BNBN,BNBR,BNFG,BNVL,BRBD,BRBN,BRBR,BRCL,BRDB,BRFG,BRSH,BRVL,' +
+  'CADB,CLBD,CLBR,CLCL,CLDB,CLFG,CLSH,DBBN,DBBR,DBCA,DBCL,FGBN,FGBR,FGCL,SHBN,SHBR,SHCL,' +
+  'SHSH,SHVL,SPDB,SPSH,VLBD,VLBN,VLBR,VLCA,VLDB,VLFG,VLRP,VLSH'
+)
+  .split(',')
+  .map((route) => `${route}-5`);
+
+test('a T5/T6 track closure disrupts Beenleigh and the Gold Coast only, a notice elsewhere', () => {
+  const status = statuses(
+    read([routeAlert(T5_T6_ROUTES, 'Weekday track closure - T5 Varsity Lakes and T6 Beenleigh')]),
+  );
+  assert.equal(status.beenleigh, LINE_STATUS.DISRUPTED);
+  assert.equal(status.gold_coast, LINE_STATUS.DISRUPTED);
+  const disrupted = Object.keys(status).filter((id) => status[id] === LINE_STATUS.DISRUPTED);
+  assert.deepEqual(disrupted.sort(), ['beenleigh', 'gold_coast']);
+  for (const id of [
+    'airport',
+    'cleveland',
+    'doomben',
+    'ferny_grove',
+    'shorncliffe',
+    'springfield',
+  ]) {
+    assert.equal(status[id], LINE_STATUS.NOTICE, id);
+  }
+  // Not a rail route of it: the Sunshine Coast and the light rail are untouched.
+  assert.equal(status.sunshine_coast, LINE_STATUS.NORMAL);
+  assert.equal(status.light_rail, LINE_STATUS.NORMAL);
+});
+
+test('a title naming no line: the lines whose own route is named carry the status', () => {
+  const status = statuses(read([routeAlert(T5_T6_ROUTES, 'Weekday track closure')]));
+  // BRSH, BRCL, BRBD, BRFG, BRDB are named: their lines too; SP* only through.
+  for (const id of ['airport', 'beenleigh', 'cleveland', 'doomben', 'ferny_grove', 'gold_coast']) {
+    assert.equal(status[id], LINE_STATUS.DISRUPTED, id);
+  }
+  assert.equal(status.springfield, LINE_STATUS.NOTICE);
+  assert.equal(status.caboolture, LINE_STATUS.NOTICE);
+});
+
+test('one train delayed: its line is disrupted, the lines it runs on are notified', () => {
+  const routes = 'BRGY,BRNA,GYBR,IPNA,NABR,NAIP,NASP,RWNA,RWRP,SPNA'
+    .split(',')
+    .map((route) => `${route}-5`);
+  const status = statuses(
+    read([
+      routeAlert(routes, '1:38pm Nambour to Central train delayed up to 10 minutes', {
+        effect: 3, // SIGNIFICANT_DELAYS
+      }),
+    ]),
+  );
+  assert.equal(status.sunshine_coast, LINE_STATUS.DISRUPTED);
+  for (const id of ['ipswich', 'redcliffe', 'springfield']) {
+    assert.equal(status[id], LINE_STATUS.NOTICE, id);
+  }
+  assert.equal(status.caboolture, LINE_STATUS.NORMAL);
+});
+
+test('a title naming a line without its own route falls back to the own routes', () => {
+  // "Shorncliffe" in the title, but only the Beenleigh city route named.
+  assert.equal(statuses(read([lineAlert('beenleigh')])).beenleigh, LINE_STATUS.DISRUPTED);
+  assert.equal(namesPlace('T6 Beenleigh', ['Beenleigh']), true);
+  assert.equal(namesPlace('Kippa-Ring station', ['Kippa-Ring']), true);
+  assert.equal(namesPlace('Beenleighs', ['Beenleigh']), false);
+  assert.equal(namesPlace('', ['Beenleigh']), false);
+  assert.equal(namesPlace('x', undefined), false);
 });

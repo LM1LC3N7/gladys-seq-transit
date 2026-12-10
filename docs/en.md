@@ -23,8 +23,10 @@ completeness, currency, suitability or the continuity of the service. Neither
 does this integration. **Check the times before you travel**, and do not rely
 on them where a missed service would matter. By using this integration, you
 accept that the State of Queensland and the authors of the integration are
-not liable for any loss arising from its use, and you release them from such
-claims. The State may change or remove the data without notice: after 3 failed
+not liable for any loss arising from its use, you release them from all
+claims, and you indemnify the State of Queensland against claims relating to
+your use of the data (the release and indemnity its terms ask every user to
+give). The State may change or remove the data without notice: after 3 failed
 reads (or 5 minutes) the devices then show it (see below) rather than keep
 old values.
 
@@ -72,7 +74,9 @@ are grey: "~12 min" means "scheduled in 12 minutes".
   predictions (GTFS-Realtime, open, "Authentication is not required"), in
   HTTPS, read once a minute for all your stops at once. They are rebuilt
   about every 10 seconds; the integration never reads them more often than
-  every 30 seconds.
+  every 30 seconds. The whole network comes in each read (about 2.2 MB,
+  0.6 MB compressed, as of December 2026): about 0.8 GB a day at one read a
+  minute. On a metered connection, raise the departures interval.
 - **Directions and stop descriptions**: Transitous, a free community
   service, asked about once a day per stop (a restart of the integration
   asks again).
@@ -104,7 +108,9 @@ For a stop far from home:
 The number is the 6-digit stop number written on the stop sign and in the
 journey planner; the leading zeros may be left out (`10` is `000010`). Each
 platform of a train station has its own number (Central station platform 3 is
-`600016`): a station as a whole has none.
+`600016`): a station as a whole has none. A number typed short is padded
+without question (`60010` becomes `060010`, which may be another stop):
+check the stop name shown in the Discover tab.
 
 ### Going further
 
@@ -141,8 +147,14 @@ and the **message** of the alert. An alert about a route of the line with no
 service, reduced service (track closures included) or major delays is a
 disruption; any other announcement (modified timetable…) is a notice. A train
 running through the city (Beenleigh – Ferny Grove) belongs to its two lines.
-An alert about a station or a stop (lift, closed platform) leaves the line
-`Normal`. `Unknown`: the alerts feed is more than 10 minutes old, or has not
+SEQ alerts name every route whose trains use the section concerned: a line
+is `Disrupted` only when one of its own routes (to the city, or between its
+two ends) is named and, if the alert title names lines ("T5 Varsity Lakes
+and T6 Beenleigh", "Nambour to Central train"), the title names it; a line
+named only through a train running on to it (Beenleigh – Ferny Grove) gets
+a `Notice`. An alert naming only stations leaves the line `Normal`: a lift,
+a closed platform, but also a timetable change announced on a few stations
+(it shows in the alert, not on the line). `Unknown`: the alerts feed is more than 10 minutes old, or has not
 been read for a while.
 
 ## Scenes
@@ -187,8 +199,9 @@ been read for a while.
   ([Translink open data](https://www.translink.com.au/about-translink/open-data)).
   The stop list is derived from it (numbers, names and positions). Provided
   without warranty: see the disclaimer at the top of this page.
-- Translink and its logo are trademarks of the State of Queensland; this
-  integration is unofficial, not affiliated with nor endorsed by Translink or
+- The Translink name, network, logo and images are the State of
+  Queensland’s, used in public material only with its prior approval (not
+  asked for: none is displayed); this integration is unofficial, not affiliated with nor endorsed by Translink or
   the State of Queensland.
 - Directions and stop descriptions: [Transitous](https://transitous.org/sources/),
   a free community service, from the same data.

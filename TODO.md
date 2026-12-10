@@ -25,11 +25,15 @@
   and images need a prior approval (translink.opendata@tmr.qld.gov.au, three
   business days); the data may change or be removed without notice; terms
   may change without notice. No rate limit or polling rule published.
-- **Disclaimer passed on**: a "Data disclaimer" section heads docs/en.md and
-  docs/fr.md (no warranty, check before you travel, release of the State and
-  the authors); the README and THIRD_PARTY_NOTICES.md carry it too; the
-  manifest intro says "without any warranty: check the times before you
-  travel".
+- **Disclaimer passed on** (review r1 I3): a "Data disclaimer" section heads
+  docs/en.md and docs/fr.md (no warranty, check before you travel, release of
+  the State and the authors, and indemnity of the State against claims
+  relating to the use of the data: the terms' "release and indemnify"); the
+  README and THIRD_PARTY_NOTICES.md carry it too; the manifest intro (en/fr),
+  read at installation, says no warranty, release and indemnity in one
+  sentence. Limit: a Gladys integration cannot make its users accept terms
+  (no click-through); the terms ask for "best endeavours", which is showing
+  it where the user installs and in the docs.
 - **Attribution**: source + CC BY 4.0 (with the licence URL) + terms URL in
   README, docs/en.md, docs/fr.md, THIRD_PARTY_NOTICES.md (a test checks the
   four) and in gtfs/*.json; on the status line once everything is added
@@ -43,8 +47,10 @@
   lines", widgets, messages. `test/manifest.test.js` fails on "Translink" or
   "TMR" in the manifest texts, the network names and every non-comment string
   of `src/` (URLs and the Transitous feed id aside). "Translink" stays in the
-  trademark notice and the attribution of the docs ("Translink and its logo
-  are trademarks of the State of Queensland; unofficial…").
+  brand notice and the attribution of the docs ("The Translink name,
+  network, logo and images are the State of Queensland’s, used in public
+  material only with its prior approval…": the terms' own wording, review r1
+  M7, not a trademark claim they do not make).
 - **Name**: "Brisbane" in the prefix, as the lot brief asks, for the whole
   of South East Queensland (a Gold Coast stop reads "Brisbane – …"): one
   word that every user of the network knows; "SEQ" is in the store name.
@@ -52,27 +58,46 @@
 - **Stop codes**: 6 digits, equal to the stop_id padded with zeros
   (`stopCodeDigits: 6`: "10" is typed for 000010). Stations (`place_…`) have
   no code and are left out of the table; their platforms are in it. Checked
-  that every stop_id of the live TripUpdates (11,220 distinct) is a stop of
-  the table, none a station.
+  the stop_ids of the live TripUpdates (11,804 distinct on 2026-12-10): 11,756
+  are stops of the table, none a station; the other 48 are not in the static
+  GTFS either (55 predictions out of 42,488, shown without a stop). A code
+  typed short is padded without question (`60010` → `060010`): the docs say
+  to check the stop name shown at discovery (review r1 M2).
 - **Versioned route_ids** ("333-4", "BRSH-5"): `NETWORK.routeKey` strips the
   version; the labels (`routeLabel`, with a fallback to the short name when
   the image's table does not know a new version) and the lines compare the
   short name. Checked 2026-12-10: every route_id of the live TripUpdates and
   Alerts is in the table.
 - **Lines device**: the 12 suburban train lines, by terminus code (a rail
-  short name is two codes; a line is every route with one of its codes; a
-  through route such as BNFG belongs to its two lines, which needed
-  `parseAlerts` to map a route to several lines), and the Gold Coast light
-  rail (`L1`). Ipswich/Rosewood = IP + RW; Sunshine Coast = NA + GY. BR
+  short name is two codes), and the Gold Coast light rail (`L1`). Review r1
+  I1: SEQ alerts name every route whose trains use the section concerned (a
+  T5/T6 closure names 46 routes, BRSH and BRCL among them), so "a line = any
+  route with one of its codes" disrupted 10 lines out of 12. Now a line has
+  its own routes (`routeIds`: BRxx, xxBR and between its own ends, IPRW,
+  SHSH…) and through routes (`throughRouteIds`: BNFG…). An alert disrupts a
+  line only through an own route, and when its English title names lines
+  (`places`: "Beenleigh", "Varsity Lakes", "Nambour"…) among those with an
+  own route named, only those; every other line named gets a notice.
+  Replayed on the 15 live rail alerts of 2026-12-10: the T5/T6 closures
+  disrupt Beenleigh and Gold Coast only, the Shorncliffe closure Shorncliffe
+  only, "Nambour to Central train delayed" the Sunshine Coast only, the
+  others notices. Ipswich/Rosewood = IP + RW; Sunshine Coast = NA + GY. BR
   (Brisbane City) makes no line: an alert on BRBR changes nothing. Ids
   `airport`… `light_rail` are forever. An alert naming only stations or stops
   leaves the lines Normal (the sisters' rule, `stopAlertsAsNotices: false`):
-  the SEQ alerts never name a route and a stop in one entity. Bus and ferry
+  the SEQ alerts never name a route and a stop in one entity. Review r1 M1:
+  a timetable change announced on stations only ("Beenleigh line timetable
+  changes – Dutton Park to Salisbury", effect 6, `place_…`) is not on the
+  line either; said in the docs. A station → lines table (from
+  stop_times.txt, 306 MB) would turn it into a notice: left for later. Bus and ferry
   routes have no line device (hundreds of them).
 - **Widget**: 13 lines and a status list capped at 10 rows by the core:
   `lineRows` lists the lines in trouble first and sums the others up in the
-  last row with the worst status among them (never "Normal" over a line in
-  trouble).
+  last row with the worst status among them and how many share it ("4 other
+  lines: 1 Notice", never "Normal" over a line in trouble); at equal status
+  the lines keep their order (review r1 M6). The card title is the localised
+  `linesName`, cut per language by `heading` (review r1 I2: it read
+  "[object Object]", inherited from london/mississauga/hamilton).
 - **Feed withdrawn**: the terms allow removal without notice; a 404 or 410
   of an open feed gives a bilingual "no longer published at its address"
   message; the devices go unknown through `outage.js` (3 failures or 5 min),
@@ -93,10 +118,22 @@
 
 ## Open questions for Louis
 
-- None blocking. Optional: ask Translink for the logo approval (three
+- **To settle before publication (review r1 I4)**: the terms ("Contact
+  details") say "You must provide (and keep current) your contact details to
+  the State", and using the data is accepting them. Give a contact to
+  translink.opendata@tmr.qld.gov.au (and join the Google group the open data
+  page cites) before the first release.
+- **Inherited I2 bug**: gladys-london-transit, gladys-mississauga-transit and
+  gladys-hamilton-transit (published) show "[object Object]" as the lines
+  card title (`heading(NETWORK.linesName)`); same fix to carry there.
+- Optional: ask Translink for the logo approval (three
   business days) if a logo on the cover is wanted.
 
 ## Next
+
+- Stale TripUpdates (review r1 M3): a header over 10 minutes old is now a
+  failed read (`RealtimeApiError`, "departures unknown"), so the outage path
+  publishes unknown after its threshold, like the alerts.
 
 - Mutants: see `scripts/mutants.json` (the LTC-only ones replaced by SEQ
   ones: versioned route_ids, through routes, label fallback, padding, brand,

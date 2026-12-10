@@ -117,6 +117,21 @@ export function boundMessage(text) {
 }
 
 /**
+ * Whether a title names one of the places of a line, as a whole word.
+ * @param {string} title
+ * @param {string[] | undefined} places
+ */
+export function namesPlace(title, places) {
+  if (!title || !Array.isArray(places)) return false;
+  return places.some((place) =>
+    new RegExp(
+      `(^|[^A-Za-z])${place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^A-Za-z])`,
+      'i',
+    ).test(title),
+  );
+}
+
+/**
  * The status of every line out of a decoded alerts feed.
  *
  * @param {{ timestamp?: number, alerts: object[] }} feed
@@ -136,15 +151,19 @@ export function parseAlerts(
   const lines = new Map(
     LINES.map((line) => [line.id, { ...line, status: LINE_STATUS.NORMAL, messages: [] }]),
   );
-  // A route may run on two lines (a through train, Beenleigh to Ferny
-  // Grove): an alert about it is news for both. A network versioning its
-  // route_ids ("BRSH-5") compares them by the short name (`NETWORK.routeKey`).
+  // A network versioning its route_ids ("BRSH-5") compares them by the
+  // short name (`NETWORK.routeKey`). A line's own routes carry the alert's
+  // status; a route running through to another line's end (Beenleigh to
+  // Ferny Grove) makes a notice at most: the alerts of SEQ name every route
+  // whose trains use the section concerned, a T6 Beenleigh closure names
+  // BNFG, SHBN, VLBN… and would disrupt ten lines out of twelve.
   const routeKey = NETWORK.routeKey ?? ((id) => id);
   const linesOfRoute = new Map();
+  const addRoute = (id, lineId, own) =>
+    linesOfRoute.set(id, [...(linesOfRoute.get(id) ?? []), { lineId, own }]);
   for (const line of LINES) {
-    for (const id of line.routeIds) {
-      linesOfRoute.set(id, [...(linesOfRoute.get(id) ?? []), line.id]);
-    }
+    for (const id of line.routeIds) addRoute(id, line.id, true);
+    for (const id of line.throughRouteIds ?? []) addRoute(id, line.id, false);
   }
 
   for (const alert of feed?.alerts ?? []) {
@@ -152,15 +171,32 @@ export function parseAlerts(
     if (alert.effect === ALERT_EFFECT.NO_EFFECT) continue;
     if (!isActive(alert, nowSeconds)) continue;
     const entities = alert.informedEntities ?? [];
-    const lineIds = (list) =>
-      new Set(list.flatMap((entity) => linesOfRoute.get(routeKey(entity.routeId)) ?? []));
-    const affected = lineIds(entities.filter((entity) => entity.routeId && !entity.stopId));
+    const linesOf = (list) =>
+      list.flatMap((entity) => linesOfRoute.get(routeKey(entity.routeId)) ?? []);
+    const named = linesOf(entities.filter((entity) => entity.routeId && !entity.stopId));
+    const own = new Set(named.filter((entry) => entry.own).map((entry) => entry.lineId));
+    // SEQ names even the city routes of other lines in a closure (BRSH in
+    // "Weekday track closure – T5 Varsity Lakes and T6 Beenleigh"): when the
+    // title names lines that have an own route in the alert, those alone
+    // carry its status.
+    const title = pickText(alert.headerText, 'en');
+    const titled = new Set([...own].filter((id) => namesPlace(title, lines.get(id).places)));
+    const affected = titled.size > 0 ? titled : own;
+    const throughOnly = new Set(
+      named.map((entry) => entry.lineId).filter((id) => !affected.has(id)),
+    );
     // An operator that names a stop in every alert of a route (LTC: a detour
     // names the stop where it starts) has them read as notices of the route:
     // a closed stop is news, never a route out of service.
     const noticed = stopAlertsAsNotices
-      ? lineIds(entities.filter((entity) => entity.routeId && entity.stopId))
+      ? new Set(
+          linesOf(entities.filter((entity) => entity.routeId && entity.stopId)).map(
+            (entry) => entry.lineId,
+          ),
+        )
       : new Set();
+    for (const id of throughOnly) noticed.add(id);
+    for (const id of affected) noticed.delete(id);
     if (affected.size === 0 && noticed.size === 0) continue;
     const routeStatus = classifyAlert(alert);
     const message =
@@ -178,26 +214,30 @@ export function parseAlerts(
     }
   }
 
-  const result = [...lines.values()].map(({ messages, routeIds: _routeIds, ...line }) => ({
-    ...line,
-    // The message shown is the one of the status retained.
-    message: boundMessage(
-      messages
-        .filter((entry) => entry.status === line.status)
-        .map((entry) => entry.text)
-        .join(' · '),
-    ),
-  }));
+  const result = [...lines.values()].map(
+    ({ messages, routeIds: _routeIds, throughRouteIds: _through, places: _places, ...line }) => ({
+      ...line,
+      // The message shown is the one of the status retained.
+      message: boundMessage(
+        messages
+          .filter((entry) => entry.status === line.status)
+          .map((entry) => entry.text)
+          .join(' · '),
+      ),
+    }),
+  );
   return { timestamp: feed?.timestamp, lines: result };
 }
 
 /** Every line unknown, without a message. */
 export function unknownLines() {
-  return LINES.map(({ routeIds: _routeIds, ...line }) => ({
-    ...line,
-    status: LINE_STATUS.UNKNOWN,
-    message: '',
-  }));
+  return LINES.map(
+    ({ routeIds: _routeIds, throughRouteIds: _through, places: _places, ...line }) => ({
+      ...line,
+      status: LINE_STATUS.UNKNOWN,
+      message: '',
+    }),
+  );
 }
 
 /**

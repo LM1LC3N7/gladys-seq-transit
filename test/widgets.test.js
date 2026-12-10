@@ -15,7 +15,7 @@ import { normalizeConfig } from '../src/config.js';
 import { clearReadings } from '../src/devices/readings.js';
 import { clearRealtimeCache } from '../src/api/realtime.js';
 import { departuresContent } from '../src/widgets/index.js';
-import { lineRows, truncate, WIDGETS } from '../src/widgets/index.js';
+import { heading, lineRows, truncate, WIDGETS } from '../src/widgets/index.js';
 import { NETWORK } from '../src/network.js';
 
 const TRIP_UPDATES_PATH = new URL(NETWORK.realtime.tripUpdatesUrl).pathname;
@@ -78,6 +78,9 @@ test('the line card is valid, and truncates a long message to the budget', async
     ['danger', ...Array(9).fill('success')],
   );
   assert.deepEqual(status.items[0].label, { en: 'Shorncliffe line', fr: 'Ligne de Shorncliffe' });
+  // The title is the localised name of the lines, never "[object Object]".
+  assert.deepEqual(content.components[0].text, { en: 'Rail lines', fr: 'Lignes ferroviaires' });
+  assert.ok(!JSON.stringify(content).includes('[object Object]'));
   assert.deepEqual(status.items[9].label, { en: '4 other lines', fr: '4 autres lignes' });
   // No bike share here: no bike card.
   assert.deepEqual(Object.keys(WIDGETS).sort(), ['departures', 'line_status']);
@@ -108,10 +111,31 @@ test('past ten lines, a line in trouble is never hidden behind the summary row',
   assert.ok(rows.slice(0, 9).every((row) => row.color === 'danger'));
   assert.deepEqual(rows[9].label, { en: '4 other lines', fr: '4 autres lignes' });
   assert.equal(rows[9].color, 'warning');
-  assert.deepEqual(rows[9].value, { en: 'Notice', fr: 'Avis' });
+  // One Notice among them (two Unknown, one Normal): said with its count.
+  assert.deepEqual(rows[9].value, { en: '1 Notice', fr: '1 Avis' });
+  // Three Normal and one Notice: never "4 … Notice".
+  const mostlyNormal = [
+    ...Array.from({ length: 9 }, (_, index) => line(index, 'disrupted')),
+    line(9, 'normal'),
+    line(10, 'notice'),
+    line(11, 'normal'),
+    line(12, 'normal'),
+  ];
+  assert.deepEqual(lineRows(mostlyNormal)[9].value, { en: '1 Notice', fr: '1 Avis' });
+  // At equal status, the lines keep their order, refresh after refresh.
+  const mixed = [
+    line(0, 'notice'),
+    ...Array.from({ length: 12 }, (_, i) => line(i + 1, 'disrupted')),
+  ];
+  assert.deepEqual(
+    lineRows(mixed)
+      .slice(0, 9)
+      .map((row) => row.label.en),
+    ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9'],
+  );
   // All unknown: the summary row is unknown, never normal.
   const unknown = Array.from({ length: 13 }, (_, index) => line(index, 'unknown'));
-  assert.deepEqual(lineRows(unknown)[9].value, { en: 'Unknown', fr: 'Inconnu' });
+  assert.deepEqual(lineRows(unknown)[9].value, { en: '4 Unknown', fr: '4 Inconnu' });
 });
 
 test('failures become a card that says what is wrong', async () => {
@@ -171,4 +195,14 @@ test('an empty board says so', () => {
   const content = departuresContent('Arrêt', []);
   assertValid(content);
   assert.match(content.components[1].text.fr, /Aucun passage/);
+});
+
+test('a heading cuts each language of a localised title to the budget', () => {
+  const long = { en: 'E'.repeat(60), fr: 'F'.repeat(45) };
+  const { text } = heading(long);
+  assert.equal(text.en.length, 40);
+  assert.equal(text.fr.length, 40);
+  assert.ok(text.en.endsWith('…') && text.fr.startsWith('FFF'));
+  assert.equal(heading('Short').text, 'Short');
+  assert.equal(heading({ en: 'Rail lines', fr: 'Lignes' }).text.fr, 'Lignes');
 });

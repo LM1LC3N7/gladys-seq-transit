@@ -44,9 +44,15 @@ const logger = createLogger({ name: 'realtime' });
 const DEPARTED_GRACE_SECONDS = 30;
 
 // A feed whose header is older than this is not real-time any more: the
-// operator's side has stalled. It is still served (it is the best information
-// there is), but the logs say so once.
+// operator's side has stalled. Its departures and its alerts are unknown, and
+// the logs say so once.
 export const STALE_FEED_SECONDS = 10 * 60;
+
+/** What the user reads while the real-time feed is stale. */
+export const STALE_FEED_MESSAGE = {
+  en: 'The real-time feed has not been updated for over 10 minutes: departures unknown.',
+  fr: 'Le flux temps réel n’est plus mis à jour depuis plus de 10 minutes : passages inconnus.',
+};
 
 // The floor between two reads of the TripUpdates feed. The SEQ feed is
 // rebuilt about every 10 s (Last-Modified 02:47:42, 02:47:51, 02:48:02,
@@ -494,13 +500,24 @@ export async function fetchDepartures(
         stops: stops ?? [...config.watched.stops, ...polledStops, stop],
       });
   const nowSeconds = Math.floor(now / 1000);
-  if (feed.timestamp && nowSeconds - feed.timestamp > STALE_FEED_SECONDS && !staleFeedReported) {
-    staleFeedReported = true;
-    logger.warn(
-      `The ${NETWORK.operator} feed is ${Math.round((nowSeconds - feed.timestamp) / 60)} minutes ` +
-        'old: the predictions may be out of date.',
-    );
+  // A header older than the alerts' limit says nothing about now: the
+  // departures are unknown (a failed read, so the outage path publishes
+  // "unknown" after its threshold), never served as fresh nor as "none"
+  // (review r1 M3; the alerts already did so).
+  const age = feed.timestamp ? nowSeconds - feed.timestamp : 0;
+  if (age > STALE_FEED_SECONDS) {
+    if (!staleFeedReported) {
+      staleFeedReported = true;
+      logger.warn(
+        `The ${NETWORK.operator} feed is ${Math.round(age / 60)} minutes old: ` +
+          'the departures are unknown until it is fresh again.',
+      );
+    }
+    throw new RealtimeApiError(`${NETWORK.operator} TripUpdates feed is ${age} s old`, {
+      userMessage: STALE_FEED_MESSAGE,
+    });
   }
+  staleFeedReported = false;
   const departures = departuresFromFeed(feed, stop, nowSeconds);
   logger.debug(`Stop ${stopPlatformId(stop)}: ${departures.length} departure(s)`);
   return departures;
