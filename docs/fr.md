@@ -1,67 +1,199 @@
-# Template de démonstration
+# Brisbane & SEQ Transit
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Les **prochains passages** des bus, trains, ferries et du tramway du sud-est du
+Queensland (Brisbane, la Gold Coast, la Sunshine Coast, Ipswich…) en temps
+réel, et l’**état des lignes de train**, près de chez vous, dans Gladys.
 
-## Ce que vous obtenez
+Intégration non officielle : elle n’est ni affiliée à Translink ou à l’État du
+Queensland, ni approuvée par eux. Elle n’affiche ni le nom ni le logo de
+Translink dans Gladys : les conditions des données ouvertes les réservent à une
+approbation préalable, qui n’a pas été demandée.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+Elle a été testée sur les flux réels, jamais dans une vraie maison : dites-nous
+sur le forum Gladys comment elle se comporte chez vous.
 
-## Configuration
+## Avertissement sur les données (à lire)
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+Les passages et l’état des lignes viennent des données ouvertes de l’État du
+Queensland (Department of Transport and Main Roads), sous licence
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) et ses
+[Open data terms and conditions](https://www.translink.com.au/about-translink/open-data/terms-and-conditions).
+L’État ne donne **aucune garantie** sur ces données : exactitude, fiabilité,
+complétude, actualité, adéquation ou continuité du service. Cette intégration
+non plus. **Vérifiez les horaires avant de partir**, et ne vous y fiez pas là
+où un passage manqué aurait des conséquences. En utilisant cette intégration,
+vous acceptez que l’État du Queensland et les auteurs de l’intégration ne
+soient pas responsables des pertes liées à son usage, et vous renoncez à toute
+réclamation à ce titre. L’État peut modifier ou retirer les données sans préavis : après 3 lectures
+ratées (ou 5 minutes), les appareils l’indiquent alors (voir plus bas) au lieu
+de garder de vieilles valeurs.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+## Démarrer en 3 étapes
 
-## Actions
+Aucune connaissance technique n’est nécessaire, et aucun compte : **rien à
+créer, aucune clé**.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+1. **Vérifiez l’adresse de votre maison dans Gladys** : _Paramètres →
+   Maisons_. La maison doit avoir une position sur la carte. L’intégration s’en
+   sert pour trouver les arrêts près de chez vous. La position reste dans votre
+   Gladys.
+2. **Installez l’intégration** depuis le catalogue des intégrations, et
+   acceptez l’accès à la position de la maison. Ouvrez sa page de configuration
+   et cliquez sur **Enregistrer**, sans rien remplir.
+3. Ouvrez l’onglet **Découverte** de l’intégration. Les 3 arrêts les plus
+   proches de chez vous y sont proposés, avec leur nom et la direction de leurs
+   lignes, par ex. « Brisbane – UQ Lakes stop A (ligne → direction) », ainsi
+   que l’appareil **Brisbane – Lignes ferroviaires**. Cliquez sur **Ajouter**
+   pour chacun de ceux que vous voulez.
+
+C’est tout. Vous avez maintenant les **prochains passages** de chaque arrêt et
+l’état des lignes de train.
+
+Le message en haut de la page de configuration dit quoi faire ensuite. Par
+exemple : « Prêt : 3 arrêts et les lignes à ajouter. Ouvrez l’onglet
+Découverte… ». Une fois tout ajouté, il cite aussi la source des données.
+
+Les noms d’appareils commencent par **Brisbane –**, pour les retrouver
+facilement dans la liste des appareils de Gladys, où que soit votre maison dans
+le sud-est du Queensland. Vous pouvez les renommer librement dans Gladys.
+
+### Afficher les passages sur le tableau de bord
+
+1. Ouvrez le tableau de bord, puis cliquez sur **Modifier**.
+2. Ajoutez un widget et choisissez **Passages Brisbane**.
+3. Choisissez l’arrêt, puis enregistrez.
+
+Le widget **État des lignes ferroviaires** s’ajoute de la même façon.
+
+Les passages suivis en temps réel sont en vert. Les horaires prévus portent un
+**~** et sont en gris : « ~12 min » veut dire « prévu dans 12 minutes ».
+
+## D’où viennent les passages
+
+- **Bus, trains, ferries, tramway** : les prévisions temps réel du sud-est du
+  Queensland (GTFS-Realtime, ouvertes, « Authentication is not required »), en
+  HTTPS, lues une fois par minute pour tous vos arrêts à la fois. Elles sont
+  reconstruites environ toutes les 10 secondes ; l’intégration ne les lit
+  jamais plus d’une fois toutes les 30 secondes.
+- **Directions et descriptions des arrêts** : Transitous, un service
+  communautaire gratuit, interrogé environ une fois par jour et par arrêt (un
+  redémarrage de l’intégration le réinterroge).
+- **État des lignes de train** : les alertes de service, lues toutes les
+  2 minutes.
+
+Quand un serveur répond par une erreur, est surchargé (HTTP 429, 5xx) ou ne
+répond pas, l’intégration le laisse tranquille une minute, puis 2, 4… jusqu’à
+6 heures, ou plus longtemps si le serveur le demande (`Retry-After`, plafonné à
+6 heures). Cette pause survit à un redémarrage de l’intégration. Une lecture
+ratée ne change rien aux appareils ; après 3 lectures ratées d’affilée (ou
+5 minutes), ils affichent 999 et une ligne vide (arrêts), `Inconnu` (lignes)
+et « Pas de données pour l’instant » dans le résumé, et la ligne d’état de
+l’intégration dit quand aura lieu le prochain essai, jusqu’à la prochaine bonne
+lecture. Un flux qui n’est plus publié à son adresse (HTTP 404 ou 410) est
+signalé comme tel. Les widgets et les actions de scène le disent aussi.
+
+## Surveiller d’autres arrêts (travail, école…)
+
+Pour un arrêt loin de chez vous :
+
+1. En bas de la page de configuration, cliquez sur **Chercher un arrêt**.
+   Tapez une rue, un lieu ou le numéro de l’arrêt, par ex. « King George
+   Square » ou « Central station ».
+2. La réponse liste les arrêts avec leur numéro et la direction de leurs
+   lignes, par ex. `000010 — Ann Street Stop 11 at King George Square (…)`.
+3. Copiez le numéro (`000010`) dans **Arrêts**, enregistrez, puis ajoutez
+   l’arrêt dans l’onglet **Découverte**.
+
+Le numéro est celui à 6 positions inscrit sur le panneau de l’arrêt et dans le
+calculateur d’itinéraire ; les zéros de tête peuvent être omis (`10` est
+`000010`). Chaque quai d’une gare a son propre numéro (Central station, quai 3
+est `600016`) : une gare entière n’en a pas.
+
+### Pour aller plus loin
+
+Le champ **Arrêts** accepte plusieurs numéros séparés par des virgules, un
+filtre de lignes après `@` et un nom après `:`.
+
+| Saisie                  | Signification                                   |
+| ----------------------- | ----------------------------------------------- |
+| `000010`                | toutes les lignes passant à l’arrêt 000010      |
+| `10@333`                | la ligne 333 seulement                          |
+| `10@333\|330`           | les lignes 333 et 330                           |
+| `10@333:Bus du travail` | la ligne 333, affichée « Bus du travail »       |
+| `600016@BRSH`           | Central station quai 3, trains pour Shorncliffe |
+| `11501`                 | UQ Lakes stop A (University of Queensland)      |
+
+Les lignes portent le nom des horaires : `333`, `M1`, `F1` (ferries), `L1`
+(tramway) ; une ligne de train est désignée par ses deux terminus (`BRSH` :
+Brisbane City – Shorncliffe).
+
+## Ce que contient chaque appareil
+
+**Arrêt :**
+
+- **Prochain passage**, **Passage 2**… : les minutes d’attente. 999 veut dire
+  aucun passage à venir, ou pas de données pour l’instant.
+- **Ligne du prochain passage**… : la ligne (« 333 », « BRSH »).
+- **Prochains passages** : un résumé, par ex. `333 3 min · 330 11 min`.
+
+**Lignes ferroviaires :** pour chacune des 12 lignes de train de banlieue
+(Airport, Beenleigh, Caboolture, Cleveland, Doomben, Ferny Grove, Gold Coast,
+Ipswich/Rosewood, Redcliffe Peninsula, Shorncliffe, Springfield, Sunshine
+Coast) et le tramway de la Gold Coast, un **état** (`Normal`, `Perturbé`,
+`Avis` ou `Inconnu`) et le **message** de l’alerte. Une alerte sur un trajet
+de la ligne avec service interrompu, réduit (fermetures de voie
+comprises) ou gros retards est une perturbation ; toute autre annonce (horaire
+modifié…) est un avis. Un train qui traverse le centre (Beenleigh – Ferny
+Grove) appartient à ses deux lignes. Une alerte sur une gare ou un arrêt
+(ascenseur, quai fermé) laisse la ligne `Normal`. `Inconnu` : le flux des
+alertes date de plus de 10 minutes, ou n’a pas été lu depuis un moment.
 
 ## Scènes
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+**Déclencheurs :**
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+- **Passage imminent** : un passage passe sous 1, 2, 3, 5, 10 ou 15 minutes.
+  Exemple : « quand le 333 est à 5 minutes, allumer la lumière de l’entrée ».
+- **État d’une ligne modifié** : une ligne est perturbée, revient à la normale
+  ou reçoit un avis. Exemple : « si la ligne de Shorncliffe est perturbée,
+  m’envoyer un message ».
 
-## Tableau de bord
+**Actions :**
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+- **Lire les prochains passages** : par ex. un message chaque matin « Votre
+  333 passe dans {{minutes}} minutes ».
+- **Lire l’état d’une ligne** : renvoie l’état, l’alerte de service et
+  `normal` (vrai ou faux).
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+| Message ou symptôme                                                   | Que faire                                                                                                    |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| « renseignez l’adresse de votre maison »                              | _Paramètres → Maisons_ : placez la maison sur la carte, puis enregistrez de nouveau la configuration.        |
+| « Gladys n’a pas partagé la position de votre maison »                | Réinstallez l’intégration et acceptez l’accès à la position, ou tapez des numéros d’arrêt.                   |
+| Rien dans l’onglet Découverte                                         | Lisez le message de la page de configuration : il dit ce qui manque.                                         |
+| « L’arrêt … n’est pas dans la liste des arrêts Brisbane »             | Vérifiez le numéro sur le panneau. Un arrêt tout neuf arrive avec la version suivante de l’intégration.      |
+| « Brisbane a mal répondu ces derniers temps : prochain essai dans … » | Rien à faire : l’intégration réessaie seule à ce moment ; les appareils affichent 999 / `Inconnu`.           |
+| « … n’est plus publié à son adresse »                                 | Le flux a été déplacé ou retiré : les appareils restent inconnus jusqu’à son retour ou une nouvelle version. |
+| Un arrêt reste à 999                                                  | Aucun passage à venir (la nuit), ou un filtre de lignes qui ne correspond à aucune ligne de l’arrêt.         |
+
+## Vie privée, données et licences
+
+- La position de la maison sert seulement à chercher les arrêts proches, dans
+  la liste d’arrêts livrée avec l’intégration : elle n’est envoyée nulle part.
+- Données : le GTFS statique du sud-est du Queensland (la liste des arrêts,
+  mise à jour à chaque version), le temps réel et les alertes de service,
+  © État du Queensland (Department of Transport and Main Roads), publiés par
+  Translink sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) et
+  ses
+  [Open data terms and conditions](https://www.translink.com.au/about-translink/open-data/terms-and-conditions)
+  ([données ouvertes de Translink](https://www.translink.com.au/about-translink/open-data)).
+  La liste des arrêts en est dérivée (numéros, noms et positions). Fournies
+  sans garantie : voir l’avertissement en haut de cette page.
+- Translink et son logo sont des marques de l’État du Queensland ; cette
+  intégration est non officielle, ni affiliée à Translink ou à l’État du
+  Queensland, ni approuvée par eux.
+- Directions et descriptions des arrêts :
+  [Transitous](https://transitous.org/sources/), un service communautaire
+  gratuit, à partir des mêmes données.
+- Code de l’intégration : licence Apache 2.0.

@@ -1,61 +1,195 @@
-# Demo Devices Template
+# Brisbane & SEQ Transit
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+The **next departures** of the buses, trains, ferries and light rail of South
+East Queensland (Brisbane, the Gold Coast, the Sunshine Coast, Ipswich…) in
+real time, and the **status of the train lines**, near your home, in Gladys.
 
-## What you get
+Unofficial integration: it is not affiliated with, nor endorsed by, Translink
+or the State of Queensland. It carries no Translink name or logo in Gladys:
+the open data terms reserve them to a prior approval, which was not asked
+for.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+It was tested against the live feeds, never in a real home: tell us on the
+Gladys forum how it behaves for you.
 
-## Configuration
+## Data disclaimer (please read)
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+The departures and the line status come from the open data of the State of
+Queensland (Department of Transport and Main Roads), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and its
+[Open data terms and conditions](https://www.translink.com.au/about-translink/open-data/terms-and-conditions).
+The State gives **no warranty** about this data: its accuracy, reliability,
+completeness, currency, suitability or the continuity of the service. Neither
+does this integration. **Check the times before you travel**, and do not rely
+on them where a missed service would matter. By using this integration, you
+accept that the State of Queensland and the authors of the integration are
+not liable for any loss arising from its use, and you release them from such
+claims. The State may change or remove the data without notice: after 3 failed
+reads (or 5 minutes) the devices then show it (see below) rather than keep
+old values.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## Get started in 3 steps
 
-## Actions
+No technical knowledge is needed, and no account: there is **nothing to
+create, no key**.
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+1. **Check the address of your house in Gladys**: _Settings → Houses_. The
+   house must have a position on the map. The integration uses it to find the
+   stops near you. The position stays in your Gladys.
+2. **Install the integration** from the integration catalog, and accept the
+   access to the house location. Open its configuration page and press
+   **Save**, without filling anything in.
+3. Open the **Discover** tab of the integration. The 3 stops closest to your
+   home are offered there, with their name and the direction of their routes,
+   e.g. "Brisbane – UQ Lakes stop A (route → direction)", as well as the
+   **Brisbane – Rail lines** device. Press **Add** on each one you want.
+
+That's it. You now get the **next departures** at each stop and the status of
+the train lines.
+
+The message at the top of the configuration page tells you what to do next.
+For example: "Ready: 3 stops and the lines to add. Open the Discover tab…".
+Once everything is added, it also names the source of the data.
+
+Device names start with **Brisbane –**, so they are easy to find in the
+device list of Gladys, wherever your home is in South East Queensland. You
+can rename them freely in Gladys.
+
+### Showing the departures on the dashboard
+
+1. Open the dashboard, then press **Edit**.
+2. Add a widget and choose **Brisbane departures**.
+3. Choose the stop, then save.
+
+The **Rail line status** widget is added the same way.
+
+Departures tracked in real time are green. Scheduled times carry a **~** and
+are grey: "~12 min" means "scheduled in 12 minutes".
+
+## Where the departures come from
+
+- **Buses, trains, ferries, light rail**: the South East Queensland real-time
+  predictions (GTFS-Realtime, open, "Authentication is not required"), in
+  HTTPS, read once a minute for all your stops at once. They are rebuilt
+  about every 10 seconds; the integration never reads them more often than
+  every 30 seconds.
+- **Directions and stop descriptions**: Transitous, a free community
+  service, asked about once a day per stop (a restart of the integration
+  asks again).
+- **Train line status**: the service alerts, read every 2 minutes.
+
+When a server answers with an error, is overloaded (HTTP 429, 5xx) or does
+not answer, the integration leaves it alone for a minute, then 2, 4… up to 6
+hours, or longer if the server asks for it (`Retry-After`, capped at 6
+hours). This pause survives a restart of the integration. One failed read
+changes nothing on the devices; after 3 failed reads in a row (or 5 minutes),
+they show 999 and an empty route (stops), `Unknown` (lines) and “No data
+right now” in the summary, and the status line of the integration says when
+the next try is, until the next good read. A feed no longer published at its
+address (HTTP 404 or 410) is said as such. The widgets and the scene actions
+say it too.
+
+## Watching other stops (work, school…)
+
+For a stop far from home:
+
+1. At the bottom of the configuration page, press **Find a stop**. Type a
+   street, a place or the stop number, e.g. "King George Square" or
+   "Central station".
+2. The answer lists the stops with their number and the direction of their
+   routes, e.g. `000010 — Ann Street Stop 11 at King George Square (…)`.
+3. Copy the number (`000010`) in **Stops**, save, then add the stop in the
+   **Discover** tab.
+
+The number is the 6-digit stop number written on the stop sign and in the
+journey planner; the leading zeros may be left out (`10` is `000010`). Each
+platform of a train station has its own number (Central station platform 3 is
+`600016`): a station as a whole has none.
+
+### Going further
+
+The **Stops** field accepts several numbers separated by commas, a route
+filter after `@` and a name after `:`.
+
+| Entry                | Meaning                                        |
+| -------------------- | ---------------------------------------------- |
+| `000010`             | every route calling at stop 000010             |
+| `10@333`             | route 333 only                                 |
+| `10@333\|330`        | routes 333 and 330                             |
+| `10@333:Bus to work` | route 333, displayed as "Bus to work"          |
+| `600016@BRSH`        | Central station platform 3, Shorncliffe trains |
+| `11501`              | UQ Lakes stop A (University of Queensland)     |
+
+Routes are named as in the timetables: `333`, `M1`, `F1` (ferries), `L1`
+(light rail); a train route is its two termini (`BRSH`: Brisbane City –
+Shorncliffe).
+
+## What each device holds
+
+**Stop:**
+
+- **Next departure**, **Departure 2**…: the minutes to wait. 999 means no
+  departure is coming, or no data right now.
+- **Next departure route**…: the route ("333", "BRSH").
+- **Next departures**: a summary, e.g. `333 3 min · 330 11 min`.
+
+**Rail lines:** for each of the 12 suburban train lines (Airport, Beenleigh,
+Caboolture, Cleveland, Doomben, Ferny Grove, Gold Coast, Ipswich/Rosewood,
+Redcliffe Peninsula, Shorncliffe, Springfield, Sunshine Coast) and the Gold
+Coast light rail, a **status** (`Normal`, `Disrupted`, `Notice` or `Unknown`)
+and the **message** of the alert. An alert about a route of the line with no
+service, reduced service (track closures included) or major delays is a
+disruption; any other announcement (modified timetable…) is a notice. A train
+running through the city (Beenleigh – Ferny Grove) belongs to its two lines.
+An alert about a station or a stop (lift, closed platform) leaves the line
+`Normal`. `Unknown`: the alerts feed is more than 10 minutes old, or has not
+been read for a while.
 
 ## Scenes
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+**Triggers:**
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+- **Departure approaching**: a departure gets under 1, 2, 3, 5, 10 or 15
+  minutes. Example: "when the 333 is 5 minutes away, turn the hall light on".
+- **Line status changed**: a line is disrupted, gets back to normal, or
+  receives a notice. Example: "if the Shorncliffe line is disrupted, send me
+  a message".
 
-## Dashboard
+**Actions:**
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+- **Read the next departures**: e.g. a message every morning "Your 333 comes
+  in {{minutes}} minutes".
+- **Read a line status**: returns the status, the service alert and `normal`
+  (true or false).
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+| Message or symptom                                   | What to do                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| "set the address of your house"                      | _Settings → Houses_: place the house on the map, then save the configuration of the integration again. |
+| "Gladys did not share the location of your house"    | Reinstall the integration and accept the location access, or type stop numbers.                        |
+| Nothing in the Discover tab                          | Read the message of the configuration page: it says what is missing.                                   |
+| "Stop … is not in the Brisbane stop list"            | Check the number on the sign. A brand new stop comes with the next version of the integration.         |
+| "Brisbane did not answer well lately: next try in …" | Nothing to do: the integration tries again by itself at that time; the devices show 999 / `Unknown`.   |
+| "… is no longer published at its address"            | The feed was moved or withdrawn: the devices stay unknown until it comes back or a new version.        |
+| A stop stays at 999                                  | No departure coming (at night), or a route filter matching no route of the stop.                       |
+
+## Privacy, data and licences
+
+- The house location is only used to look the nearby stops up, in the stop
+  list shipped with the integration: it is sent nowhere.
+- Data: the South East Queensland static GTFS (the stop list, updated with
+  every version), the real time and the service alerts, © State of
+  Queensland (Department of Transport and Main Roads), published by
+  Translink under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  and its
+  [Open data terms and conditions](https://www.translink.com.au/about-translink/open-data/terms-and-conditions)
+  ([Translink open data](https://www.translink.com.au/about-translink/open-data)).
+  The stop list is derived from it (numbers, names and positions). Provided
+  without warranty: see the disclaimer at the top of this page.
+- Translink and its logo are trademarks of the State of Queensland; this
+  integration is unofficial, not affiliated with nor endorsed by Translink or
+  the State of Queensland.
+- Directions and stop descriptions: [Transitous](https://transitous.org/sources/),
+  a free community service, from the same data.
+- Integration code: Apache 2.0 licence.

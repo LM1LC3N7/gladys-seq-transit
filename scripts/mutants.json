@@ -1,0 +1,284 @@
+[
+  {
+    "name": "a paused source is still read",
+    "file": "src/api/http.js",
+    "from": "if (left > 0) throw new SourcePausedError",
+    "to": "if (false) throw new SourcePausedError"
+  },
+  {
+    "name": "a 429 does not pause",
+    "file": "src/api/http.js",
+    "from": "response.status === 429 || response.status >= 500",
+    "to": "response.status >= 500"
+  },
+  {
+    "name": "Retry-After ignored",
+    "file": "src/api/http.js",
+    "from": "Math.max(growing, asked ?? 0)",
+    "to": "growing"
+  },
+  {
+    "name": "no 6 h cap",
+    "file": "src/api/http.js",
+    "from": "return Math.min(PAUSE_MAX_MS, Math.max(growing, asked ?? 0));",
+    "to": "return Math.max(growing, asked ?? 0);"
+  },
+  {
+    "name": "the pause does not grow",
+    "file": "src/api/http.js",
+    "from": "PAUSE_MIN_MS * 2 ** Math.min(",
+    "to": "PAUSE_MIN_MS * 1 ** Math.min("
+  },
+  {
+    "name": "a success does not lift the pause",
+    "file": "src/api/http.js",
+    "from": "    recordSuccess(key);\n",
+    "to": "\n"
+  },
+  {
+    "name": "Retry-After date read on our clock",
+    "file": "src/api/http.js",
+    "from": "Number.isFinite(serverNow) ? serverNow : wallNow",
+    "to": "wallNow"
+  },
+  {
+    "name": "streamed body unbounded",
+    "file": "src/api/http.js",
+    "from": "if (size > maxBytes) throw",
+    "to": "if (false) throw"
+  },
+  {
+    "name": "announced body unbounded",
+    "file": "src/api/http.js",
+    "from": "Number.isFinite(announced) && announced > maxBytes",
+    "to": "false"
+  },
+  {
+    "name": "a saved pause past 6 h accepted",
+    "file": "src/api/http.js",
+    "from": "|| left > PAUSE_MAX_MS) continue",
+    "to": ") continue"
+  },
+  {
+    "name": "pause saved without the wall clock",
+    "file": "src/api/http.js",
+    "from": "entries[key] = { until: wallNow + left,",
+    "to": "entries[key] = { until: left,"
+  },
+  {
+    "name": "restored pause on the wall clock",
+    "file": "src/api/http.js",
+    "from": "pauses.set(key, { until: monoNow + left, failures })",
+    "to": "pauses.set(key, { until: left, failures })"
+  },
+  {
+    "name": "a pause decided on the wall clock",
+    "file": "src/api/http.js",
+    "from": "return Math.max(0, pause.until - clock.monotonic());",
+    "to": "return Math.max(0, pause.until - clock.now());"
+  },
+  {
+    "name": "getConfig not tried again",
+    "file": "src/configLoader.js",
+    "from": "      timer = timers.setTimeout(() => attempt(current), delayMs);\n",
+    "to": "\n"
+  },
+  {
+    "name": "getConfig spacing not capped",
+    "file": "src/configLoader.js",
+    "from": "Math.min(delayMs * 2, CONFIG_RETRY_MAX_MS)",
+    "to": "delayMs * 2"
+  },
+  {
+    "name": "an old connection's config applied",
+    "file": "src/configLoader.js",
+    "from": "    if (current !== generation) return;\n    delayMs = CONFIG_RETRY_FIRST_MS;",
+    "to": "    delayMs = CONFIG_RETRY_FIRST_MS;"
+  },
+  {
+    "name": "paused feed without its message",
+    "file": "src/api/realtime.js",
+    "from": "if (err instanceof SourcePausedError) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "route filter ignored",
+    "file": "src/api/realtime.js",
+    "from": "if (stop.routes.length > 0 && !stop.routes.includes(",
+    "to": "if (false && !stop.routes.includes("
+  },
+  {
+    "name": "feed cache aged on the wall clock",
+    "file": "src/api/realtime.js",
+    "from": "mono - feedCache.mono < maxAgeMs",
+    "to": "now - feedCache.at < maxAgeMs"
+  },
+  {
+    "name": "JSON deleted alert kept",
+    "file": "src/api/gtfsRealtime.js",
+    "from": "if (pick(entity, 'is_deleted', 'isDeleted') === true) continue;",
+    "to": ""
+  },
+  {
+    "name": "JSON string read as a number",
+    "file": "src/api/gtfsRealtime.js",
+    "from": "(Number.isSafeInteger(value) && value >= 0 ? value : undefined)",
+    "to": "(value === undefined || value === null ? undefined : Number(value))"
+  },
+  {
+    "name": "JSON empty string kept as an id",
+    "file": "src/api/gtfsRealtime.js",
+    "from": "(typeof value === 'string' && value !== '' ? value : undefined)",
+    "to": "(typeof value === 'string' ? value : undefined)"
+  },
+  {
+    "name": "JSON entity count unbounded",
+    "file": "src/api/gtfsRealtime.js",
+    "from": "if (entities.length > MAX_JSON_ALERTS) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "JSON empty body read as no alert",
+    "file": "src/api/gtfsRealtime.js",
+    "from": "if (text.trim() === '') throw new GtfsRealtimeDecodeError('empty alerts feed');",
+    "to": "if (text.trim() === '') return { timestamp: Math.floor(Date.now() / 1000), alerts: [] };"
+  },
+  {
+    "name": "JSON translations unbounded",
+    "file": "src/api/gtfsRealtime.js",
+    "from": ".slice(0, 16)",
+    "to": ""
+  },
+  {
+    "name": "JSON lists unbounded",
+    "file": "src/api/gtfsRealtime.js",
+    "from": "found.slice(0, 256)",
+    "to": "found"
+  },
+  {
+    "name": "negative JSON time accepted",
+    "file": "src/api/gtfsRealtime.js",
+    "from": "value >= 0 ? value : undefined);",
+    "to": "true ? value : undefined);"
+  },
+  {
+    "name": "numeric JSON id ignored",
+    "file": "src/api/gtfsRealtime.js",
+    "from": "if (Number.isSafeInteger(value) && value >= 0) return String(value);",
+    "to": ""
+  },
+  {
+    "name": "future alerts header believed",
+    "file": "src/api/lines.js",
+    "from": " || age < -FUTURE_TOLERANCE_SECONDS",
+    "to": ""
+  },
+  {
+    "name": "line messages run together",
+    "file": "src/api/lines.js",
+    "from": ".join(' · ')",
+    "to": ".join(' ')"
+  },
+  {
+    "name": "versioned route_id not stripped",
+    "file": "src/network.js",
+    "from": "return match ? match[1] : value;",
+    "to": "return value;"
+  },
+  {
+    "name": "through route on one line only",
+    "file": "src/api/lines.js",
+    "from": "linesOfRoute.set(id, [...(linesOfRoute.get(id) ?? []), line.id]);",
+    "to": "linesOfRoute.set(id, [line.id]);"
+  },
+  {
+    "name": "lines compared on the versioned route_id",
+    "file": "src/api/lines.js",
+    "from": "linesOfRoute.get(routeKey(entity.routeId))",
+    "to": "linesOfRoute.get(entity.routeId)"
+  },
+  {
+    "name": "unknown route version has no label",
+    "file": "src/api/stops.js",
+    "from": "  if (key !== id) return Object.hasOwn(table, key) ? table[key] : key.replace(/^0+(?=.)/, '');\n",
+    "to": ""
+  },
+  {
+    "name": "route label read from the prototype",
+    "file": "src/api/stops.js",
+    "from": "if (Object.hasOwn(table, id)) return table[id];",
+    "to": "if (table[id] !== undefined) return table[id];"
+  },
+  {
+    "name": "stop code not padded",
+    "file": "src/network.js",
+    "from": "stopCodeDigits: 6,",
+    "to": "stopCodeDigits: null,"
+  },
+  {
+    "name": "stop alert counted for the line",
+    "file": "src/network.js",
+    "from": "stopAlertsAsNotices: false,",
+    "to": "stopAlertsAsNotices: true,"
+  },
+  {
+    "name": "withdrawn feed without its message",
+    "file": "src/api/realtime.js",
+    "from": "if (!keyed && (status === 404 || status === 410)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "source of the data not on the status line",
+    "file": "src/status.js",
+    "from": "const credit = NETWORK.attribution\n",
+    "to": "const credit = false\n"
+  },
+  {
+    "name": "device prefix carries the operator brand",
+    "file": "src/network.js",
+    "from": "stopPrefix: 'Brisbane – '",
+    "to": "stopPrefix: 'Translink – '"
+  },
+  {
+    "name": "line name carries the operator brand",
+    "file": "src/network.js",
+    "from": "linesName: { en: 'Rail lines',",
+    "to": "linesName: { en: 'Translink rail lines',"
+  },
+  {
+    "name": "real-time feeds in plain HTTP",
+    "file": "src/network.js",
+    "from": "const FEEDS = 'https://",
+    "to": "const FEEDS = 'http://"
+  },
+  {
+    "name": "Ipswich line without Rosewood",
+    "file": "src/network.js",
+    "from": "['ipswich', ['IP', 'RW'],",
+    "to": "['ipswich', ['IP'],"
+  },
+  {
+    "name": "Sunshine Coast line without Gympie North",
+    "file": "src/network.js",
+    "from": "['sunshine_coast', ['NA', 'GY'],",
+    "to": "['sunshine_coast', ['NA'],"
+  },
+  {
+    "name": "line route ids start with a through route",
+    "file": "src/network.js",
+    "from": "const routes = new Set(codes.flatMap((code) => [`BR${code}`, `${code}BR`]));",
+    "to": "const routes = new Set();"
+  },
+  {
+    "name": "lines past ten rows all listed",
+    "file": "src/widgets/index.js",
+    "from": "if (lines.length <= STATUS_ROWS) return lines.map(row);",
+    "to": "return lines.map(row);"
+  },
+  {
+    "name": "summary row of the lines always normal",
+    "file": "src/widgets/index.js",
+    "from": "const worst = others[0].status;",
+    "to": "const worst = LINE_STATUS.NORMAL;"
+  }
+]
