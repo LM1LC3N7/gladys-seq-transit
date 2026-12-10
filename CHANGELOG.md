@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-10
+
 ### Added
 
 - First version, derived from gladys-london-transit and
@@ -29,3 +31,6 @@ the notes of the version's GitHub Release.
   everything is added; a data disclaimer heads the documentation.
 - No Translink name or logo in Gladys ("Brisbane – …" devices): the open data
   terms reserve them to a prior approval.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-seq-transit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-seq-transit/releases/tag/v0.1.1

@@ -1,6 +1,6 @@
 {
   "name": "gladys-seq-transit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Gladys Assistant external integration for public transport in South East Queensland (Brisbane, Gold Coast, Sunshine Coast): next departures in real time and rail line status. Unofficial.",
   "type": "module",
