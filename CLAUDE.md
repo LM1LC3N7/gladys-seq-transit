@@ -159,6 +159,10 @@ max-age=10`, rebuilt about every 10 s. 2026-12-10: 32,115 stop time
   doubling to 6 hours, never shorter than `Retry-After` (capped at 6 h);
   pauses run on the monotonic clock and are saved in `/data/pauses.json`
   dated on the wall clock; bodies are read up to 8 MB (errors 64 KB).
+- Requests in flight together that fail together are one failure
+  (`failuresInARow`: only a request sent after the last failure adds to the
+  count); a good answer already on its way keeps the pause and puts the count back
+  to one.
 
 ## Conventions
 
