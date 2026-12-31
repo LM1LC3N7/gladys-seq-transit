@@ -142,3 +142,7 @@
   was dropped, the opposite one kept.
 - A station as one stop (all its platforms), if users ask.
 - Check a line alert of the light rail when one comes: none on 2026-12-10.
+
+## Next patch
+
+Next patch: the memory of a removed stop stays until the restart (src/scenes/triggers.js:83); a bus seen again just after it left starts its remaining thresholds; retry once an event Gladys refuses
