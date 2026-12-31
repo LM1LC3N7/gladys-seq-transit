@@ -15,20 +15,21 @@ Gladys forum how it behaves for you.
 ## Data disclaimer (please read)
 
 The departures and the line status come from the open data of the State of
-Queensland (Department of Transport and Main Roads), licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and its
-[Open data terms and conditions](https://www.translink.com.au/about-translink/open-data/terms-and-conditions).
+Queensland (Department of Transport and Main Roads), licensed under [CC BY
+4.0](https://creativecommons.org/licenses/by/4.0/) and its [Open data terms
+and
+conditions](https://www.translink.com.au/about-translink/open-data/terms-and-conditions).
 The State gives **no warranty** about this data: its accuracy, reliability,
 completeness, currency, suitability or the continuity of the service. Neither
 does this integration. **Check the times before you travel**, and do not rely
 on them where a missed service would matter. By using this integration, you
-accept that the State of Queensland and the authors of the integration are
-not liable for any loss arising from its use, you release them from all
-claims, and you indemnify the State of Queensland against claims relating to
-your use of the data (the release and indemnity its terms ask every user to
-give). The State may change or remove the data without notice: after 3 failed
-reads (or 5 minutes) the devices then show it (see below) rather than keep
-old values.
+accept that the State of Queensland and the authors of the integration are not
+liable for any loss arising from its use, you release them from all claims,
+and you indemnify the State of Queensland against claims relating to your use
+of the data (the release and indemnity its terms ask every user to give). The
+State may change or remove the data without notice: after about 3 minutes
+without a read the devices then show it (see below) rather than keep old
+values.
 
 ## Get started in 3 steps
 
@@ -82,16 +83,18 @@ are grey: "~12 min" means "scheduled in 12 minutes".
   asks again).
 - **Train line status**: the service alerts, read every 2 minutes.
 
-When a server answers with an error, is overloaded (HTTP 429, 5xx) or does
-not answer, the integration leaves it alone for a minute, then 2, 4… up to 6
-hours, or longer if the server asks for it (`Retry-After`, capped at 6
-hours). This pause survives a restart of the integration. One failed read
-changes nothing on the devices; after 3 failed reads in a row (or 5 minutes),
-they show 999 and an empty route (stops), `Unknown` (lines) and “No data
-right now” in the summary, and the status line of the integration says when
-the next try is, until the next good read. A feed no longer published at its
-address (HTTP 404 or 410) is said as such. The widgets and the scene actions
-say it too.
+When a server answers with an error, is overloaded (HTTP 429, 5xx) or does not
+answer, the integration leaves it alone for a minute, then 2, 4… up to 6
+hours, or longer if the server asks for it (`Retry-After`, capped at 6 hours).
+This pause survives a restart of the integration. One failed read changes
+nothing on the devices; after about 3 minutes (3 failed reads in a row at
+least), they show 999 and an empty route (stops), `Unknown` (lines) and “No
+data right now” in the summary, and the status line of the integration says
+when the next try is, until the next good read. A feed no longer published at
+its address (HTTP 404 or 410) is said as such. The widgets and the scene
+actions say it too. A line disrupted or restored meanwhile starts its scenes,
+once, at the first good read. Beyond 5 minutes, "Departure approaching" does
+not announce late the thresholds crossed meanwhile.
 
 ## Watching other stops (work, school…)
 

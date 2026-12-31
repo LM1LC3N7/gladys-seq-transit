@@ -9,7 +9,7 @@
   itself gladys-mississauga-transit (lot 30, APPROVED, r1 fixes in: monotonic
   age of the readings, line message bounded to 500 characters, headsign cut
   to 200), copied whole: `src/app.js` tested outside `index.js`,
-  `src/devices/outage.js` (outage visible after 3 failures or 5 min, never
+  `src/devices/outage.js` (outage visible after 3 failures and 3 min, never
   frozen values), empty / headerless / stale alerts never "Normal", growing
   pause per source after 429/5xx (`Retry-After` kept), bounded bodies,
   monotonic clock, category `transport`, 30 s floor. The template's dead
@@ -100,7 +100,7 @@
   "[object Object]", inherited from london/mississauga/hamilton).
 - **Feed withdrawn**: the terms allow removal without notice; a 404 or 410
   of an open feed gives a bilingual "no longer published at its address"
-  message; the devices go unknown through `outage.js` (3 failures or 5 min),
+  message; the devices go unknown through `outage.js` (3 failures and 3 min),
   never old values. A 404 does not pause the source (only 429/5xx/no answer
   do): one small request a minute.
 - **Rail route labels**: the short names as published ("BRSH"), with the

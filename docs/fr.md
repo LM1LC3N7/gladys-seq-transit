@@ -15,9 +15,9 @@ sur le forum Gladys comment elle se comporte chez vous.
 ## Avertissement sur les données (à lire)
 
 Les passages et l’état des lignes viennent des données ouvertes de l’État du
-Queensland (Department of Transport and Main Roads), sous licence
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) et ses
-[Open data terms and conditions](https://www.translink.com.au/about-translink/open-data/terms-and-conditions).
+Queensland (Department of Transport and Main Roads), sous licence [CC BY
+4.0](https://creativecommons.org/licenses/by/4.0/) et ses [Open data terms and
+conditions](https://www.translink.com.au/about-translink/open-data/terms-and-conditions).
 L’État ne donne **aucune garantie** sur ces données : exactitude, fiabilité,
 complétude, actualité, adéquation ou continuité du service. Cette intégration
 non plus. **Vérifiez les horaires avant de partir**, et ne vous y fiez pas là
@@ -26,9 +26,9 @@ vous acceptez que l’État du Queensland et les auteurs de l’intégration ne
 soient pas responsables des pertes liées à son usage, vous renoncez envers eux
 à toute réclamation, et vous garantissez l’État du Queensland contre toute
 réclamation liée à votre usage des données (la renonciation et l’indemnité,
-« release and indemnify », que ses conditions demandent à chaque
-utilisateur). L’État peut modifier ou retirer les données sans préavis : après 3 lectures
-ratées (ou 5 minutes), les appareils l’indiquent alors (voir plus bas) au lieu
+« release and indemnify », que ses conditions demandent à chaque utilisateur).
+L’État peut modifier ou retirer les données sans préavis : après environ 3
+minutes sans lecture, les appareils l’indiquent alors (voir plus bas) au lieu
 de garder de vieilles valeurs.
 
 ## Démarrer en 3 étapes
@@ -89,14 +89,17 @@ Les passages suivis en temps réel sont en vert. Les horaires prévus portent un
 
 Quand un serveur répond par une erreur, est surchargé (HTTP 429, 5xx) ou ne
 répond pas, l’intégration le laisse tranquille une minute, puis 2, 4… jusqu’à
-6 heures, ou plus longtemps si le serveur le demande (`Retry-After`, plafonné à
-6 heures). Cette pause survit à un redémarrage de l’intégration. Une lecture
-ratée ne change rien aux appareils ; après 3 lectures ratées d’affilée (ou
-5 minutes), ils affichent 999 et une ligne vide (arrêts), `Inconnu` (lignes)
-et « Pas de données pour l’instant » dans le résumé, et la ligne d’état de
-l’intégration dit quand aura lieu le prochain essai, jusqu’à la prochaine bonne
-lecture. Un flux qui n’est plus publié à son adresse (HTTP 404 ou 410) est
-signalé comme tel. Les widgets et les actions de scène le disent aussi.
+6 heures, ou plus longtemps si le serveur le demande (`Retry-After`, plafonné
+à 6 heures). Cette pause survit à un redémarrage de l’intégration. Une lecture
+ratée ne change rien aux appareils ; après environ 3 minutes (3 lectures
+ratées d’affilée au moins), ils affichent 999 et une ligne vide (arrêts),
+`Inconnu` (lignes) et « Pas de données pour l’instant » dans le résumé, et la
+ligne d’état de l’intégration dit quand aura lieu le prochain essai, jusqu’à
+la prochaine bonne lecture. Un flux qui n’est plus publié à son adresse (HTTP
+404 ou 410) est signalé comme tel. Les widgets et les actions de scène le
+disent aussi. Une ligne perturbée ou rétablie entre-temps lance ses scènes,
+une fois, à la première bonne lecture. Au-delà de 5 minutes, « Passage
+imminent » n’annonce pas en retard les seuils franchis entre-temps.
 
 ## Surveiller d’autres arrêts (travail, école…)
 
