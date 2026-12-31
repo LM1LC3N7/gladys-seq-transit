@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-31
+
 ### Fixed
 
 - Requests that fail together count as one failure (configuration saves during an outage):
@@ -50,5 +52,6 @@ the notes of the version's GitHub Release.
 - No Translink name or logo in Gladys ("Brisbane – …" devices): the open data
   terms reserve them to a prior approval.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-seq-transit/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-seq-transit/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/LM1LC3N7/gladys-seq-transit/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LM1LC3N7/gladys-seq-transit/releases/tag/v0.1.1
