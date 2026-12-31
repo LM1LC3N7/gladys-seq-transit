@@ -163,6 +163,9 @@ max-age=10`, rebuilt about every 10 s. 2026-12-10: 32,115 stop time
   (`failuresInARow`: only a request sent after the last failure adds to the
   count); a good answer already on its way keeps the pause and puts the count back
   to one.
+- "Departure approaching" fires once per passage (`passage` of a departure: its
+  trip and its call at the stop) and threshold; the thresholds fired survive
+  an outage and a configuration change (`forgetSceneReading`), not a restart.
 
 ## Conventions
 
