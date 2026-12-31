@@ -179,6 +179,13 @@ export const NETWORK = {
   transitousPrefix: 'au-qld-Translink-SEQ_',
 
   /**
+   * The stop whose timetable tells that Transitous covers today, when a quieter one says
+   * nothing (src/api/transitous.js): Twenty Seventh Avenue, never more than 30 minutes
+   * without a departure in the whole GTFS (until 2027-03-02).
+   */
+  timetableLandmark: '300422',
+
+  /**
    * The real time, open: "Authentication is not required to use the feed".
    * The GTFS-Realtime TripUpdates (2.2 MB, 0.6 MB gzipped, every mode) and the service
    * alerts carry the stop_ids and the versioned route_ids of the static
@@ -198,6 +205,17 @@ export const NETWORK = {
      * applies, a stop alert is about that stop, not about the line.
      */
     stopAlertsAsNotices: false,
+    /**
+     * Without the TripUpdates (down, frozen), the timetable alone gives the departures,
+     * all "~", and says so (src/api/board.js).
+     */
+    timetableBackup: true,
+    /**
+     * A trip is listed with every stop it still serves: one planned between two of them and
+     * not listed is not served (2026-12-31: 240 calls of 20,068, a train sent to another
+     * platform as a rule, listed there by an update of the same trip).
+     */
+    holesNotServed: true,
     /**
      * The request of one feed: nothing to add.
      * @param {string} url

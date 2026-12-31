@@ -34,13 +34,13 @@ User documentation: [français](docs/fr.md) · [English](docs/en.md).
 
 ## What you get in Gladys
 
-| Kind                  | Content                                                                                   |
-| --------------------- | ----------------------------------------------------------------------------------------- |
-| Devices               | one per stop (minutes to wait, route, summary), one for the rail lines (status + message) |
-| Dashboard widgets     | departures board, rail line status                                                        |
-| Scene triggers        | departure approaching (1–15 min), line disrupted / restored / notice                      |
-| Scene actions         | read the next departures of a stop, read the status of a line                             |
-| Configuration buttons | find a stop by name                                                                       |
+| Kind                  | Content                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| Devices               | one per stop (minutes to wait, route, summary), one for the rail lines (status + message)            |
+| Dashboard widgets     | departures board, rail line status                                                                   |
+| Scene triggers        | departure approaching (1–15 min), tracked live or also scheduled, line disrupted / restored / notice |
+| Scene actions         | read the next departures of a stop, read the status of a line                                        |
+| Configuration buttons | find a stop by name                                                                                  |
 
 Requires Gladys **5.3.0** or later.
 
@@ -66,8 +66,9 @@ Requires Gladys **5.3.0** or later.
   every route with one of its termini, a through route (`BNFG`) counts for
   its two lines. Alerts naming only stations or stops leave the lines alone.
   A header older than 10 minutes makes every line `Unknown`.
-- **Directions and stop descriptions**: [Transitous](https://transitous.org/sources/)
-  (`au-qld-Translink-SEQ_<stop_id>`).
+- **Timetable, directions and stop descriptions**: [Transitous](https://transitous.org/sources/)
+  (`au-qld-Translink-SEQ_<stop_id>`): the timetable of a stop is asked for once every half
+  hour and completes the real time (`src/api/board.js`).
 - **Politeness**: a User-Agent naming the integration, one read of each feed
   per interval whatever the number of stops, bodies bounded (8 MB), and a
   pause per source after a 429, a 5xx or no answer (1 minute doubling up to
@@ -123,9 +124,9 @@ for the architecture and the conventions.
   network maps and images only with a prior approval, not asked for). The
   stop list (`gtfs/`) is derived from the static GTFS (stop numbers, names,
   positions, route short names).
-- Directions and stop descriptions: [Transitous](https://transitous.org/sources/)
-  (free community service; the integration sends a User-Agent naming it and
-  caches every description for a day).
+- Timetable, directions and stop descriptions: [Transitous](https://transitous.org/sources/)
+  (free community service; the integration sends a User-Agent naming it, asks for the
+  timetable of a stop every half hour, and caches every description for a day).
 - Code: Apache License 2.0. Parts of `src/devices/` are adapted from
   [prohand/gladys-transport-commun-lyonnais](https://github.com/prohand/gladys-transport-commun-lyonnais)
   (Apache-2.0), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

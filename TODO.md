@@ -131,9 +131,8 @@
 
 ## Next
 
-- Stale TripUpdates (review r1 M3): a header over 10 minutes old is now a
-  failed read (`RealtimeApiError`, "departures unknown"), so the outage path
-  publishes unknown after its threshold, like the alerts.
+- Stale TripUpdates (review r1 M3): a header over 10 minutes old is a failed read, and the
+  timetable says what comes (`src/api/board.js`).
 
 - Mutants: see `scripts/mutants.json` (the LTC-only ones replaced by SEQ
   ones: versioned route_ids, through routes, label fallback, padding, brand,
@@ -145,6 +144,7 @@
 
 ## Next patch
 
-Next patch: the memory of a removed stop stays until the restart (src/scenes/triggers.js:83); a bus seen again just after it left starts its remaining thresholds; retry once an event Gladys refuses
-
-Next patch: say in the docs (EN, FR) that after an outage a threshold may start late, and advise {{minutes}} in the message
+- The memory of a removed stop stays until the restart (`src/scenes/triggers.js`).
+- **Known limits of the scheduled departures**: one may be a trip that does not run, when
+  the feed says nothing of it. At the first read after a start, a vehicle that went by
+  early while the feed no longer lists the stop may show until its scheduled time.

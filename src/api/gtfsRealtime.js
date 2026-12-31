@@ -22,9 +22,12 @@
 //   FeedMessage    header = 1, entity = 2
 //   FeedHeader     timestamp = 3
 //   FeedEntity     id = 1, is_deleted = 2, trip_update = 3, alert = 5
-//   TripUpdate     trip = 1, stop_time_update = 2, timestamp = 4
-//   TripDescriptor trip_id = 1, start_date = 3, schedule_relationship = 4,
-//                  route_id = 5, direction_id = 6, modified_trip = 7
+//   TripUpdate     trip = 1, stop_time_update = 2, timestamp = 4,
+//                  trip_properties = 6
+//   TripProperties trip_id = 1, trip_headsign = 5
+//   TripDescriptor trip_id = 1, start_time = 2, start_date = 3,
+//                  schedule_relationship = 4, route_id = 5, direction_id = 6,
+//                  modified_trip = 7
 //   ModifiedTripSelector affected_trip_id = 2
 //   StopTimeUpdate stop_sequence = 1, arrival = 2, departure = 3, stop_id = 4,
 //                  schedule_relationship = 5
@@ -40,7 +43,13 @@
 // -----------------------------------------------------------------------------
 
 /** TripDescriptor.ScheduleRelationship values the integration acts upon. */
-export const TRIP_SCHEDULE_RELATIONSHIP = { SCHEDULED: 0, ADDED: 1, UNSCHEDULED: 2, CANCELED: 3 };
+export const TRIP_SCHEDULE_RELATIONSHIP = {
+  SCHEDULED: 0,
+  ADDED: 1,
+  UNSCHEDULED: 2,
+  CANCELED: 3,
+  DELETED: 7,
+};
 
 /** StopTimeUpdate.ScheduleRelationship values the integration acts upon. */
 export const STOP_SCHEDULE_RELATIONSHIP = { SCHEDULED: 0, SKIPPED: 1, NO_DATA: 2 };
@@ -210,12 +219,21 @@ function forEachField(reader, onField) {
   }
 }
 
+const DAY_SECONDS = 24 * 60 * 60;
+
+/**
+ * A delay on the right day. Rome counts the trips of after midnight from the wrong
+ * one: a delay of a day too much or too little, next to a time that is right.
+ * @param {number} delay in seconds
+ */
+const withinADay = (delay) => delay - Math.round(delay / DAY_SECONDS) * DAY_SECONDS;
+
 /** StopTimeEvent -> `{ time, delay }`, either possibly undefined. */
 function readStopTimeEvent(reader) {
   const event = {};
   forEachField(reader, (field, wire) => {
     if (field === 1 && wire === WIRE.VARINT) {
-      event.delay = reader.readSignedVarint();
+      event.delay = withinADay(reader.readSignedVarint());
     } else if (field === 2 && wire === WIRE.VARINT) {
       event.time = reader.readSignedVarint();
     } else {
@@ -227,23 +245,28 @@ function readStopTimeEvent(reader) {
 }
 
 /**
- * The stop_id of a StopTimeUpdate, read without decoding anything else: this
- * is the filter every update of the feed goes through, so it must be cheap.
+ * The stop_id and the stop_sequence of a StopTimeUpdate, read without decoding
+ * anything else: this is the filter every update of the feed goes through, so it
+ * must be cheap.
  */
-function peekStopId(reader) {
+function peekStop(reader) {
   const probe = new Reader(reader.buffer, reader.pos, reader.end);
-  let stopId;
+  const stop = {};
   forEachField(probe, (field, wire) => {
+    if (field === 1 && wire === WIRE.VARINT) {
+      stop.stopSequence = probe.readVarint();
+      return true;
+    }
     if (field === 4 && wire === WIRE.LENGTH_DELIMITED) {
-      stopId = probe.readString();
+      stop.stopId = probe.readString();
       return true;
     }
     return false;
   });
-  return stopId;
+  return stop;
 }
 
-/** A whole StopTimeUpdate, for a stop the caller watches. */
+/** A whole StopTimeUpdate. */
 function readStopTimeUpdate(reader) {
   const update = { scheduleRelationship: STOP_SCHEDULE_RELATIONSHIP.SCHEDULED };
   forEachField(reader, (field, wire) => {
@@ -271,6 +294,8 @@ function readTripDescriptor(reader) {
   forEachField(reader, (field, wire) => {
     if (field === 1 && wire === WIRE.LENGTH_DELIMITED) {
       trip.tripId = reader.readString();
+    } else if (field === 2 && wire === WIRE.LENGTH_DELIMITED) {
+      trip.startTime = reader.readString();
     } else if (field === 3 && wire === WIRE.LENGTH_DELIMITED) {
       trip.startDate = reader.readString();
     } else if (field === 4 && wire === WIRE.VARINT) {
@@ -280,8 +305,9 @@ function readTripDescriptor(reader) {
     } else if (field === 6 && wire === WIRE.VARINT) {
       trip.directionId = reader.readVarint();
     } else if (field === 7 && wire === WIRE.LENGTH_DELIMITED) {
-      // A trip on a detour (trip modifications, ETS) is named by the trip it
-      // modifies, without a trip_id of its own.
+      // A trip on a detour (trip modifications, ETS) comes without a trip_id. The
+      // selector names the trip the detour changes: this one, or the one before it of
+      // the same vehicle (`decodeTripUpdates`).
       const selector = reader.readMessage();
       forEachField(selector, (selectorField, selectorWire) => {
         if (selectorField === 2 && selectorWire === WIRE.LENGTH_DELIMITED) {
@@ -298,31 +324,144 @@ function readTripDescriptor(reader) {
   return trip;
 }
 
+/** The longest headsign kept from the feed: a destination is a few words. */
+const MAX_FEED_HEADSIGN = 200;
+
 /**
- * One TripUpdate: its trip, and the updates of the watched stops only. The
- * trip descriptor may come after the stop time updates on the wire (protobuf
- * does not order fields), so the matching updates are collected first and
- * paired with the trip at the end.
+ * TripProperties -> its trip_id and trip_headsign. Halifax (a sister) writes the
+ * headsign of every trip there ("1 SPRING GARDEN TO MUMFORD TERM"), and the
+ * trip_id too: a second TripUpdate of the same vehicle comes with an empty
+ * trip descriptor and the trip named here only.
+ */
+function readTripProperties(reader) {
+  const properties = {};
+  forEachField(reader, (field, wire) => {
+    if (field === 1 && wire === WIRE.LENGTH_DELIMITED) {
+      properties.tripId = reader.readString();
+    } else if (field === 5 && wire === WIRE.LENGTH_DELIMITED) {
+      properties.headsign = reader.readString().slice(0, MAX_FEED_HEADSIGN);
+    } else {
+      return false;
+    }
+    return true;
+  });
+  return properties;
+}
+
+/** Whether a VehicleDescriptor names a vehicle. */
+function hasVehicleId(reader) {
+  let named = false;
+  forEachField(reader, (field, wire) => {
+    if (field !== 1 || wire !== WIRE.LENGTH_DELIMITED) return false;
+    named = reader.readString() !== '';
+    return true;
+  });
+  return named;
+}
+
+/**
+ * One TripUpdate: its trip, and the updates of the watched stops only, those of
+ * the last stop it lists marked `lastListed`: the terminus as a rule, but a feed
+ * may stop short of it (src/api/board.js decides). `nextScheduled` is the
+ * timetable time of the first stop it lists: the next stop, for a feed that drops
+ * the stops behind the vehicle, and `lastScheduled` the one of the last stop it gives a
+ * time to. First and last by `stop_sequence`: Barrie lists some trips from their middle,
+ * the start at the end. `vehicle`: a vehicle sends the
+ * update, by its id (the copy some feeds send of a trip at its schedule has an empty
+ * descriptor). The trip descriptor may come after the stop time
+ * updates on the wire (protobuf does not order fields), so the matching updates
+ * are collected first and paired with the trip at the end. A stop listed twice in a
+ * row (`stop_sequence` too) is one stay: some feeds (Guelph) give the arrival, then the
+ * departure, of the stops where a bus waits for its time.
  */
 function readTripUpdate(reader, stopIds) {
   let trip;
+  let properties = {};
   const updates = [];
+  let vehicle = false;
+  let lastStopId;
+  let lastSequence = -Infinity;
+  let atLastStop = 0;
+  let pastLastStop = 0;
+  let firstSequence = Infinity;
+  let nextScheduled;
+  let lastScheduled;
   forEachField(reader, (field, wire) => {
     if (field === 1 && wire === WIRE.LENGTH_DELIMITED) {
       trip = readTripDescriptor(reader.readMessage());
       return true;
     }
+    if (field === 3 && wire === WIRE.LENGTH_DELIMITED) {
+      vehicle = hasVehicleId(reader.readMessage());
+      return true;
+    }
+    if (field === 6 && wire === WIRE.LENGTH_DELIMITED) {
+      properties = readTripProperties(reader.readMessage());
+      return true;
+    }
     if (field === 2 && wire === WIRE.LENGTH_DELIMITED) {
       const message = reader.readMessage();
-      const stopId = peekStopId(message);
-      if (stopId !== undefined && stopIds.has(stopId)) {
-        updates.push(readStopTimeUpdate(message));
+      const { stopId, stopSequence } = peekStop(message);
+      // Without a sequence, the order of the feed.
+      const isLast = stopSequence === undefined || stopSequence >= lastSequence;
+      if (isLast) {
+        if (stopId !== lastStopId) atLastStop = updates.length;
+        lastStopId = stopId;
+        lastSequence = stopSequence ?? lastSequence;
       }
+      const isFirst = nextScheduled === undefined || stopSequence < firstSequence;
+      const scheduled = isFirst || isLast ? scheduledTimeOf(message) : undefined;
+      if (isFirst && scheduled !== undefined) {
+        nextScheduled = scheduled;
+        firstSequence = stopSequence ?? firstSequence;
+      }
+      if (isLast) lastScheduled = scheduled ?? lastScheduled;
+      if (stopId !== undefined && stopIds.has(stopId)) {
+        const update = readStopTimeUpdate(message);
+        const before = updates.at(-1);
+        const leaves = update.departure?.time ? update.departure : update.arrival;
+        if (
+          before?.stopId === update.stopId &&
+          [0, 1].includes(update.stopSequence - before.stopSequence) &&
+          before.scheduleRelationship === update.scheduleRelationship &&
+          leaves?.time
+        ) {
+          before.stopSequence = update.stopSequence;
+          before.departure = leaves;
+        } else {
+          updates.push(update);
+        }
+      }
+      if (isLast) pastLastStop = updates.length;
       return true;
     }
     return false;
   });
-  return { trip: trip ?? { scheduleRelationship: TRIP_SCHEDULE_RELATIONSHIP.SCHEDULED }, updates };
+  return {
+    trip: trip ?? { scheduleRelationship: TRIP_SCHEDULE_RELATIONSHIP.SCHEDULED },
+    properties,
+    updates: updates.map((update, index) => ({
+      ...update,
+      lastListed: index >= atLastStop && index < pastLastStop,
+    })),
+    nextScheduled,
+    lastScheduled,
+    vehicle,
+  };
+}
+
+/**
+ * The timetable time of an event of the feed: its time less its delay. Without a
+ * delay, its time is the closest thing the feed says of it.
+ */
+export function scheduledTime(event) {
+  return event?.time ? event.time - (event.delay ?? 0) : undefined;
+}
+
+/** The timetable time of a StopTimeUpdate, its cursor left where it was. */
+function scheduledTimeOf(message) {
+  const update = readStopTimeUpdate(new Reader(message.buffer, message.pos, message.end));
+  return scheduledTime(update.departure) ?? scheduledTime(update.arrival);
 }
 
 /** FeedEntity -> its trip update, when it carries one that matters. */
@@ -350,20 +489,34 @@ function readEntity(reader, stopIds) {
  * @param {Iterable<string>} watchedStopIds GTFS stop_id values
  * @returns {{
  *   timestamp: number | undefined,
+ *   tripCount: number,
  *   stopTimes: {
  *     stopId: string, routeId: string | undefined, tripId: string | undefined,
+ *     headsign: string | undefined,
  *     directionId: number | undefined, tripScheduleRelationship: number,
  *     scheduleRelationship: number, stopSequence: number | undefined,
  *     arrival: { time?: number, delay?: number } | undefined,
  *     departure: { time?: number, delay?: number } | undefined,
+ *     startDate: string | undefined, startTime: string | undefined, lastListed: boolean,
+ *     vehicle: boolean,
  *   }[],
- * }} the feed timestamp (POSIX seconds) and the matching stop times
+ *   runs: { tripId: string, startDate: string | undefined, startTime: string | undefined,
+ *     cancelled: boolean, nextScheduled: number | undefined,
+ *     lastScheduled: number | undefined }[],
+ * }} the feed timestamp (POSIX seconds), the trip updates of the whole feed, the
+ *   matching stop times, and every trip the feed names, calling at a watched stop
+ *   or not
  */
 export function decodeTripUpdates(buffer, watchedStopIds) {
   const stopIds = new Set(watchedStopIds);
   const reader = new Reader(buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer));
   let timestamp;
+  let tripCount = 0;
   const stopTimes = [];
+  // Every trip, watched stop or not: the twin update of a cancelled one (same
+  // trip, no relationship) must not show it, nor must the timetable; and a trip
+  // past a watched stop is told from one the feed does not know.
+  const runs = [];
 
   forEachField(reader, (field, wire) => {
     if (field === 1 && wire === WIRE.LENGTH_DELIMITED) {
@@ -381,11 +534,40 @@ export function decodeTripUpdates(buffer, watchedStopIds) {
       // An empty watch list still walks the entities, for the header and the
       // well-formedness check: the connection test relies on it.
       const tripUpdate = readEntity(reader.readMessage(), stopIds);
+      // An empty string is no trip (Halifax's twin updates). The properties come before
+      // the selector: with the same selector, the vehicle on a detour also sends its next
+      // trip, which only they name (Guelph, Halifax, Edmonton).
+      const tripId =
+        tripUpdate?.trip.tripId ||
+        tripUpdate?.properties.tripId ||
+        tripUpdate?.trip.affectedTripId ||
+        undefined;
+      const startDate = tripUpdate?.trip.startDate || undefined;
+      const startTime = tripUpdate?.trip.startTime || undefined;
+      if (tripUpdate) tripCount += 1;
+      if (tripId) {
+        const relationship = tripUpdate.trip.scheduleRelationship;
+        runs.push({
+          tripId,
+          startDate,
+          startTime,
+          cancelled:
+            relationship === TRIP_SCHEDULE_RELATIONSHIP.CANCELED ||
+            relationship === TRIP_SCHEDULE_RELATIONSHIP.DELETED,
+          nextScheduled: tripUpdate.nextScheduled,
+          lastScheduled: tripUpdate.lastScheduled,
+        });
+      }
       for (const update of tripUpdate?.updates ?? []) {
         stopTimes.push({
           stopId: update.stopId,
-          routeId: tripUpdate.trip.routeId,
-          tripId: tripUpdate.trip.tripId ?? tripUpdate.trip.affectedTripId,
+          routeId: tripUpdate.trip.routeId || undefined,
+          tripId,
+          startDate,
+          startTime,
+          lastListed: update.lastListed,
+          vehicle: tripUpdate.vehicle,
+          headsign: tripUpdate.properties.headsign || undefined,
           directionId: tripUpdate.trip.directionId,
           tripScheduleRelationship: tripUpdate.trip.scheduleRelationship,
           scheduleRelationship: update.scheduleRelationship,
@@ -399,7 +581,7 @@ export function decodeTripUpdates(buffer, watchedStopIds) {
     return false;
   });
 
-  return { timestamp, stopTimes };
+  return { timestamp, tripCount, stopTimes, runs };
 }
 
 // --- Service alerts ------------------------------------------------------------

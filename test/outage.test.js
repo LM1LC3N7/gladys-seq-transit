@@ -9,12 +9,12 @@ import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createFakeGladys } from './helpers/fakeGladys.js';
 import { restoreFetch, stubFetch } from './helpers/stubFetch.js';
-import { alertsFeed, lineAlert } from './helpers/fixtures.js';
+import { alertsFeed, lineAlert, stopTimesPayload } from './helpers/fixtures.js';
 import { encodeFeed } from './helpers/gtfsRealtimeEncoder.js';
 import { normalizeConfig } from '../src/config.js';
 import { pollDevice } from '../src/devices/index.js';
-import { clearPollSchedule } from '../src/devices/pollSchedule.js';
 import { PublishError } from '../src/devices/publish.js';
+import { clearPollSchedule } from '../src/devices/pollSchedule.js';
 import { clearStateCache } from '../src/devices/stateCache.js';
 import { clearReadings } from '../src/devices/readings.js';
 import {
@@ -22,13 +22,19 @@ import {
   LONG_FAILURE_MS,
   OUTAGE_AFTER_MS,
   outageOf,
+  realtimeDownOf,
   recordReadFailure,
   recordReadSuccess,
+  recordRealtimeDown,
   setOutageListener,
 } from '../src/devices/outage.js';
 import { NO_DATA_SUMMARY, NO_DEPARTURE_MINUTES } from '../src/devices/stop.js';
+import { SCENE_ACTION_KEYS, SCENE_ACTIONS } from '../src/scenes/actions.js';
 import { clearSceneMemory } from '../src/scenes/triggers.js';
+import { WIDGETS } from '../src/widgets/index.js';
+import { clearBoardMemory } from '../src/api/board.js';
 import { clearRealtimeCache, STALE_FEED_SECONDS } from '../src/api/realtime.js';
+import { clearTransitousCache } from '../src/api/transitous.js';
 import { GtfsRealtimeDecodeError } from '../src/api/gtfsRealtime.js';
 import { clearPauses } from '../src/api/http.js';
 import { fetchLineStatus, LINE_STATUS } from '../src/api/lines.js';
@@ -87,6 +93,8 @@ beforeEach(() => {
   clearReadings();
   clearSceneMemory();
   clearRealtimeCache();
+  clearTransitousCache();
+  clearBoardMemory();
   clearOutages();
   setOutageListener(null);
   mock.method(performance, 'now', () => realNow() + polls * MINUTE);
@@ -317,6 +325,12 @@ test('a line that changes during an outage is announced once, at the first good 
   }
 });
 
+/** The approaches announced, once each: the two triggers and "all departures" follow. */
+const thresholdsOf = (gladys) =>
+  gladys.sceneEvents
+    .filter(({ data }) => data.tracking === 'live')
+    .map(({ data }) => data.threshold);
+
 /** A bus due in so many minutes. */
 function busIn(minutes, stopId = '10') {
   const now = Math.floor(Date.now() / 1000);
@@ -357,10 +371,7 @@ test('a hole of 5 minutes loses no approach, a longer one announces none late', 
     for (let i = 0; i < failures; i += 1) await readStop(gladys, DOWN);
     await readStop(gladys, busIn(4));
     await readStop(gladys, busIn(3));
-    assert.deepEqual(
-      gladys.sceneEvents.map(({ data }) => data.threshold),
-      expected,
-    );
+    assert.deepEqual(thresholdsOf(gladys), expected);
   }
 });
 
@@ -392,6 +403,123 @@ test('Gladys refusing the states is no outage of the operator', async () => {
   assert.deepEqual(outageOf([STOP_ID]).keys, []);
 });
 
+/** Poll the stop with its timetable too: one bus in 40 minutes, or none known. */
+function readBoth(gladys, feed, timetable) {
+  clearRealtimeCache();
+  clearPauses();
+  stubFetch({ [TRIPS]: feed, '/v5/stoptimes': timetable });
+  return poll(gladys, STOP_ID);
+}
+
+test('the feed down alone leaves the timetable, and no outage; both down is one', async () => {
+  const gladys = createdGladys();
+  const timetable = () => stopTimesPayload(Date.now(), [{ minutes: 40.5, tripId: 'T1' }]);
+  await readBoth(gladys, busIn(9), timetable());
+  // Its last good read stands in for 5 minutes, then the bus is a scheduled one.
+  for (let i = 0; i < 2 * OUTAGE_POLLS; i += 1) {
+    assert.equal(await readBoth(gladys, DOWN, timetable()), 'ok');
+  }
+  assert.equal(lastText(gladys, `${STOP_ID}:departures`), '17 ~40 min (temps réel indisponible)');
+  assert.deepEqual(outageOf([STOP_ID]).keys, []);
+  assert.match(describeStatus(gladys, config).message.fr, /temps réel/i);
+  // The timetable as well: unknown, never "no departure".
+  clearTransitousCache();
+  for (let i = 0; i < OUTAGE_POLLS; i += 1) {
+    assert.ok((await readBoth(gladys, DOWN, DOWN)) instanceof Error);
+  }
+  assert.equal(lastText(gladys, `${STOP_ID}:departures`), NO_DATA_SUMMARY.fr);
+  assert.deepEqual(outageOf([STOP_ID]).keys, [STOP_ID]);
+});
+
+test('the feed down is said by the device, the widget, the scene action and the status line', async () => {
+  const gladys = createdGladys();
+  const last = () => lastText(gladys, `${STOP_ID}:departures`);
+  const status = () => describeStatus(gladys, config).message.fr;
+  const ask = () => WIDGETS.departures(gladys, { settings: { stop: STOP_ID }, config });
+  const act = () =>
+    SCENE_ACTIONS[SCENE_ACTION_KEYS.GET_NEXT_DEPARTURES](gladys, {
+      fields: { stop: STOP_ID },
+      config,
+    });
+  const planned = (entries) => stopTimesPayload(Date.now(), entries);
+  const bus = [{ minutes: 40.5, tripId: 'T1' }];
+  await readBoth(gladys, busIn(9), planned(bus));
+  assert.doesNotMatch(status(), /Temps réel indisponible/);
+  for (let i = 0; i < 2 * OUTAGE_POLLS; i += 1) await readBoth(gladys, DOWN, planned(bus));
+  assert.match(status(), /Temps réel indisponible : les arrêts affichent les horaires prévus/);
+  assert.deepEqual(realtimeDownOf([STOP_ID]), true);
+  assert.match((await act()).summary, /~\d+ min \(temps réel indisponible\)$/);
+  // The lines are in outage as well: the status line says both.
+  for (let i = 0; i < OUTAGE_POLLS; i += 1) {
+    stubFetch({ [ALERTS]: DOWN, [TRIPS]: DOWN, '/v5/stoptimes': planned(bus) });
+    await poll(gladys, LINES_ID);
+  }
+  assert.deepEqual(outageOf([STOP_ID, LINES_ID]).keys, [LINES_ID]);
+  assert.match(status(), /Temps réel indisponible : les arrêts affichent .*Inconnu/);
+
+  // Nothing planned: "no departure" is said of the timetable only.
+  clearTransitousCache();
+  clearReadings();
+  // The landmark of the network has departures: the timetable covers today.
+  const quiet = (url) => planned(/_10&/.test(url) ? [] : [{ minutes: 60, stopId: '300422' }]);
+  assert.equal(await readBoth(gladys, DOWN, quiet), 'ok');
+  assert.equal(last(), 'Aucun passage prévu (temps réel indisponible)');
+  clearReadings();
+  assert.match(JSON.stringify(await ask()), /Aucun passage prévu\. Temps réel indisponible/);
+
+  // The timetable as well: the action fails in the language of the user.
+  clearTransitousCache();
+  clearReadings();
+  for (let i = 0; i < OUTAGE_POLLS; i += 1) await readBoth(gladys, DOWN, DOWN);
+  assert.equal(realtimeDownOf([STOP_ID]), false);
+  clearReadings();
+  await assert.rejects(act(), { message: /Les horaires \(Transitous\) manquent aussi/ });
+
+  // Back: nothing is said any more. A new configuration forgets it too.
+  clearTransitousCache();
+  assert.equal(await readBoth(gladys, busIn(9), planned(bus)), 'ok');
+  assert.equal(realtimeDownOf([STOP_ID]), false);
+  recordRealtimeDown('stop', {});
+  recordRealtimeDown('stop', undefined);
+  assert.equal(realtimeDownOf(['stop']), false);
+  recordRealtimeDown('stop', {});
+  clearOutages();
+  assert.equal(realtimeDownOf(['stop']), false);
+});
+
+test('the timetable down alone keeps the tracked bus; without one, departures are unknown', async () => {
+  const gladys = createdGladys();
+  for (let i = 0; i < 2 * OUTAGE_POLLS; i += 1) {
+    assert.equal(await readBoth(gladys, busIn(9), DOWN), 'ok');
+  }
+  assert.equal(lastText(gladys, `${STOP_ID}:departures`), '17 9 min (liste incomplète)');
+  for (let i = 0; i < OUTAGE_POLLS; i += 1) {
+    assert.ok((await readBoth(gladys, busIn(9, '999'), DOWN)) instanceof Error);
+  }
+  assert.equal(lastText(gladys, `${STOP_ID}:departures`), NO_DATA_SUMMARY.fr);
+});
+
+test('a stop number that does not exist is no outage: the device says to check it', async () => {
+  const settings = normalizeConfig({ stops: '99999', language: 'fr', max_departures: 1 });
+  const id = 'transit-stop:99999';
+  const gladys = createdGladys();
+  gladys.devices.push({
+    external_id: id,
+    name: 'Typo',
+    params: [
+      { name: 'stop_code', value: '99999' },
+      { name: 'routes', value: '' },
+    ],
+  });
+  for (let i = 0; i < 2 * OUTAGE_POLLS; i += 1) {
+    assert.equal(await readStop(gladys, busIn(9), id, settings), 'ok');
+  }
+  assert.equal(lastText(gladys, `${id}:departures`), 'Arrêt inconnu : vérifiez son numéro');
+  assert.equal(lastState(gladys, `${id}:departure_1`), NO_DEPARTURE_MINUTES);
+  assert.deepEqual(outageOf([id]).keys, []);
+  assert.doesNotMatch(describeStatus(gladys, settings).message.fr, /prochain essai/);
+});
+
 test('a removed stop is no outage, however long', async () => {
   const settings = normalizeConfig({ stops: '300200', language: 'fr', max_departures: 1 });
   const id = 'transit-stop:300200';
@@ -402,8 +530,6 @@ test('a removed stop is no outage, however long', async () => {
   assert.equal(lastText(gladys, `${id}:departures`), 'Arrêt plus desservi');
   assert.deepEqual(outageOf([id]).keys, []);
 });
-
-const thresholdsOf = (gladys) => gladys.sceneEvents.map(({ data }) => data.threshold);
 
 test('a bus gone during a failure is not announced when the source is back', async () => {
   for (const failures of [1, 3]) {
@@ -422,14 +548,17 @@ test('a bus gone during a failure is not announced when the source is back', asy
   }
 });
 
-test('a bus due now, or seen again since the failure, is still announced', async () => {
-  for (const boards of [[0], [3, -0.2]]) {
+test('after a failure, a bus due now is still announced, one that has left is not', async () => {
+  for (const [boards, expected] of [
+    [[0], ['1', '2']],
+    [[3, -0.2], []],
+  ]) {
     clearSceneMemory();
     const gladys = createdGladys();
     await readStop(gladys, busIn(3));
     await readStop(gladys, DOWN);
     for (const minutes of boards) assert.equal(await readStop(gladys, busIn(minutes)), 'ok');
-    assert.deepEqual(thresholdsOf(gladys), ['1', '2'], `${boards}`);
+    assert.deepEqual(thresholdsOf(gladys), expected, `${boards}`);
   }
 });
 
@@ -451,7 +580,8 @@ test('a bus gone while its stop was said no longer served is not announced', asy
   const id = 'transit-stop:300200';
   const gladys = createdGladys();
   await readStop(gladys, busIn(3, '300200'), id, settings);
-  // The feed without this stop.
+  // The feed without this stop, after a restart.
+  clearBoardMemory();
   assert.equal(await readStop(gladys, busIn(3), id, settings), 'ok');
   assert.equal(lastText(gladys, `${id}:departures`), 'Arrêt plus desservi');
   assert.equal(await readStop(gladys, busIn(-0.2, '300200'), id, settings), 'ok');

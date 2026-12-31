@@ -12,6 +12,10 @@
 // so (`setOutageListener`, read by src/status.js). The next good read lifts
 // it and publishes the real values again.
 //
+// A stop may still show its timetable when the real-time feed is the source that is down
+// (src/api/board.js): its reads are good ones, no outage, but the status line says that
+// the real time is missing (`recordRealtimeDown`).
+//
 // Failures that last LONG_FAILURE_MS are a long outage: a stop then starts its
 // approaches afresh, for what it knew is too old to announce a bus on time.
 //
@@ -35,6 +39,9 @@ export const LONG_FAILURE_MS = 5 * 60_000;
  *   userMessage?: { en: string, fr: string } }>} per blueprint key
  */
 const failing = new Map();
+
+/** @type {Set<string>} the devices on their timetable only, by blueprint key. */
+const withoutRealtime = new Set();
 
 /** @type {(() => unknown) | null} */
 let listener = null;
@@ -108,7 +115,29 @@ export function outageOf(keys) {
   return { keys: down, userMessage };
 }
 
+/**
+ * Whether the good read a device just had went without the real-time feed.
+ * @param {string} key the blueprint key
+ * @param {object | undefined} down
+ */
+export function recordRealtimeDown(key, down) {
+  const before = withoutRealtime.has(key);
+  if (down) withoutRealtime.add(key);
+  else withoutRealtime.delete(key);
+  if (before !== Boolean(down)) notify();
+}
+
+/**
+ * Whether some devices, among the given keys, show their timetable for want of the
+ * real-time feed; those in outage show nothing.
+ * @param {string[]} keys
+ */
+export function realtimeDownOf(keys) {
+  return keys.some((key) => withoutRealtime.has(key) && !failing.get(key)?.inOutage);
+}
+
 /** Forget every failure (configuration change, and tests). */
 export function clearOutages() {
   failing.clear();
+  withoutRealtime.clear();
 }
