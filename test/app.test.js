@@ -105,7 +105,7 @@ function feeds() {
         {
           tripUpdate: {
             trip: { tripId: 'T1', routeId: '17-4' },
-            stopTimeUpdates: [{ stopId: '10', departure: { time: now + 300 } }],
+            stopTimeUpdates: [{ stopId: '10', departure: { time: now + 330 } }],
           },
         },
       ],

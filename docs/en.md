@@ -170,7 +170,12 @@ been read for a while.
 **Actions:**
 
 - **Read the next departures**: e.g. a message every morning "Your 333 comes
-  in {{minutes}} minutes".
+  in {{minutes}} minutes". When the stop is no longer served, the action still
+  succeeds: the **Departure board** (`summary`) reads "Stop no longer served",
+  and the numbers (`minutes`, `following_minutes`, `count`) are **empty**.
+  `count` is 0 only when no departure is coming. When Brisbane does not
+  answer, the action fails and gives no value. In both cases the condition
+  "`count` = 0" is false.
 - **Read a line status**: returns the status, the service alert and `normal`
   (true or false).
 

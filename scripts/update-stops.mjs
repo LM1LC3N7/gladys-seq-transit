@@ -14,7 +14,7 @@
 // this script before a release when the operator adds stops (a code missing
 // from the table is reported to the user as unknown). The keys of the table in
 // place are kept (`keepKeys`): they are in the devices of the users.
-// `npm run update-stops -- <file.zip>` reads an archive already downloaded.
+// `npm run update-stops -- <file.zip> <school.zip>` reads archives already downloaded.
 //
 // No dependency: the archive is read with a minimal ZIP reader (central
 // directory + raw inflate, both in node:zlib's reach) and a CSV parser that
@@ -308,7 +308,8 @@ function sameStop(old, stop) {
  * @param {Stop[]} stops what `buildStops` made of the new GTFS
  * @param {Stop[]} known the table in place
  * @param {{ inGtfs: Set<string>, served: Set<string>, renumbered?: Record<string, string> }} gtfs
- *   `inGtfs`: every stop_id of stops.txt; `served`: those of stop_times.txt;
+ *   `inGtfs`: every stop_id of stops.txt, school buses included; `served`: those of
+ *   stop_times.txt, without them;
  *   `renumbered`: old code → new code
  * @returns {{ stops: Stop[], retired: string[], unmatched: string[] }}
  */
@@ -351,9 +352,8 @@ const inPlace = (name, key) =>
     ? JSON.parse(readFileSync(`gtfs/${name}.json`, 'utf8'))[key]
     : undefined;
 
-/** The archive: a file already downloaded (first argument), else the operator's. */
-async function readArchive(url) {
-  const file = process.argv[2];
+/** An archive: a file already downloaded, else the operator's. */
+async function readArchive(url, file) {
   if (file) return readFileSync(file);
   console.log(`Downloading ${url}…`);
   const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
@@ -362,8 +362,13 @@ async function readArchive(url) {
 }
 
 async function main() {
-  const { url, stopName, renumbered } = NETWORK.gtfs;
-  const entries = zipEntries(await readArchive(url));
+  const { url, schoolUrl, stopName, renumbered } = NETWORK.gtfs;
+  const [file, schoolFile] = process.argv.slice(2);
+  const entries = zipEntries(await readArchive(url, file));
+  // The school buses have their own archive. A stop only they serve is not a stop
+  // removed; those the table does not have stay out of it.
+  const school = zipEntries(await readArchive(schoolUrl, schoolFile));
+  const schoolIds = parseCsv(school.get('stops.txt')().toString('utf8')).map((row) => row.stop_id);
   const read = (name) => {
     const entry = entries.get(name);
     if (!entry) throw new Error(`${name} missing from the archive`);
@@ -386,7 +391,7 @@ async function main() {
     buildStops(rows.filter(keepStop), stopName, scheduleOnly),
     inPlace('stops', 'stops') ?? [],
     {
-      inGtfs: new Set(rows.map((row) => row.stop_id)),
+      inGtfs: new Set([...rows.map((row) => row.stop_id), ...schoolIds]),
       served: servedStopIds(entries.get('stop_times.txt')()),
       renumbered,
     },
@@ -411,7 +416,9 @@ async function main() {
   );
   console.log(`Kept, though not in this GTFS any more: ${retired.join(', ') || 'none'}`);
   if (unmatched.length > 0) {
-    console.log(`Kept as they were, their code or their stop changed: ${unmatched.join(', ')}`);
+    console.log(
+      `Kept as they were, served by school buses only, or their code or their stop changed: ${unmatched.join(', ')}`,
+    );
   }
 }
 

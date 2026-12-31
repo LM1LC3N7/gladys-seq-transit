@@ -160,6 +160,8 @@ export const NETWORK = {
    */
   gtfs: {
     url: 'https://gtfsrt.api.translink.com.au/GTFS/SEQ_GTFS.zip',
+    // The same network with its school buses: a stop only they serve is in this one alone.
+    schoolUrl: 'https://gtfsrt.api.translink.com.au/GTFS/SEQ_SCH_GTFS.zip',
     // The terms the redistributed stop table stays under; written into gtfs/*.json.
     termsUrl: 'https://www.translink.com.au/about-translink/open-data/terms-and-conditions',
     stopName: (row) => stopNameOf(row.stop_name),

@@ -688,5 +688,17 @@
     "file": "scripts/update-stops.mjs",
     "from": "  if (!sameId && !sameName) return false;\n",
     "to": ""
+  },
+  {
+    "name": "a stop of the school buses is retired",
+    "file": "scripts/update-stops.mjs",
+    "from": ", ...schoolIds]",
+    "to": "]"
+  },
+  {
+    "name": "the school archive is the normal one again",
+    "file": "scripts/update-stops.mjs",
+    "from": "readArchive(schoolUrl, schoolFile)",
+    "to": "readArchive(url, file)"
   }
 ]

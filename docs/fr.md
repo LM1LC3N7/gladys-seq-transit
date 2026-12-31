@@ -175,7 +175,12 @@ alertes date de plus de 10 minutes, ou n’a pas été lu depuis un moment.
 **Actions :**
 
 - **Lire les prochains passages** : par ex. un message chaque matin « Votre
-  333 passe dans {{minutes}} minutes ».
+  333 passe dans {{minutes}} minutes ». Quand l’arrêt n’est plus desservi,
+  l’action réussit quand même : le **Tableau des passages** (`summary`) vaut
+  « Arrêt plus desservi », et les nombres (`minutes`, `following_minutes`,
+  `count`) sont **vides**. `count` vaut 0 seulement quand aucun passage n’est
+  annoncé. Quand Brisbane ne répond pas, l’action échoue et ne donne aucune
+  valeur. Dans les deux cas, la condition « `count` = 0 » est fausse.
 - **Lire l’état d’une ligne** : renvoie l’état, l’alerte de service et
   `normal` (vrai ou faux).
 
