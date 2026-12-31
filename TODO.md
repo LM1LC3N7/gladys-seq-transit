@@ -146,3 +146,5 @@
 ## Next patch
 
 Next patch: the memory of a removed stop stays until the restart (src/scenes/triggers.js:83); a bus seen again just after it left starts its remaining thresholds; retry once an event Gladys refuses
+
+Next patch: a stop removed by the network must say so and leave the search (_lots/hors-lot/tables-perimees.md)
