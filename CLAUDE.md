@@ -129,6 +129,13 @@ cards.
   no code), whose platforms have codes ("Central station, platform 3",
   600016). Names in mixed case, kept. 572 routes: 474 bus, 78 rail, 9
   ferry, 1 light rail.
+- **Stops gone from the GTFS**: `update-stops` keeps every key in place. One whose
+  stop_ids the GTFS has no more goes in `retired` of `gtfs/stops.json`: never
+  proposed, still read, "Stop no longer served" once neither the real time nor Transitous has it
+  (2026-12-31: 12,871 codes, 24 of them retired). Merely suspended stops, still in the GTFS, are not retired.
+  `npm run update-stops -- <file.zip>` reads a local archive.
+- 13 of the 24 were still listed by Transitous on 2026-12-31 (old timetable), among them
+  600464 (Petrie, platform 1), perhaps closed for a while only: look again at the next table.
 - **Routes**: `route_id` = short name + `-` + a version ("333-4", "BRSH-5",
   "F1-18", "L1-32"); the table keys both. A rail short name is two terminus
   codes (BR Brisbane City, BD Airport, BN Beenleigh, CA Caboolture, CL

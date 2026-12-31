@@ -35,7 +35,7 @@ import {
 import { stopPlatformId } from '../config.js';
 import { NETWORK } from '../network.js';
 import { normalizeRoute, routeLabel, stopByCode } from './stops.js';
-import { knownStop, tidyHeadsign } from './transitous.js';
+import { DeparturesUnavailableError, knownStop, tidyHeadsign } from './transitous.js';
 
 const logger = createLogger({ name: 'realtime' });
 
@@ -272,6 +272,7 @@ export function setPolledStops(stops) {
 
 /** Forget the cached feed (configuration change, tests). */
 export function clearRealtimeCache() {
+  servedAgain.clear();
   stopFeeds.clear();
   feedCache = null;
   feedInFlight = null;
@@ -483,6 +484,28 @@ export async function getStopFeed(config, stop, { now = Date.now() } = {}) {
 }
 
 /**
+ * The retired stops the feed has named since the start: the operator serves them again,
+ * an empty board there is "no departure" like anywhere else.
+ * @type {Set<string>}
+ */
+const servedAgain = new Set();
+
+/**
+ * Throws for a stop the operator has removed (`retired`) while the feed has nothing for
+ * it, whatever the route filter: an empty board would read "no upcoming departure".
+ * @param {{ stopTimes: object[] }} feed
+ * @param {{ id: string, routes: string[] }} stop
+ * @param {number} nowSeconds
+ */
+function assertServed(feed, stop, nowSeconds) {
+  if (!stopByCode(stop.id)?.retired || servedAgain.has(stop.id)) return;
+  if (departuresFromFeed(feed, { ...stop, routes: [] }, nowSeconds).length === 0) {
+    throw new DeparturesUnavailableError(stop.id);
+  }
+  servedAgain.add(stop.id);
+}
+
+/**
  * The upcoming departures of one watched stop (see `departuresFromFeed`).
  *
  * @param {ReturnType<import('../config.js').normalizeConfig>} config
@@ -521,6 +544,7 @@ export async function fetchDepartures(
     });
   }
   staleFeedReported = false;
+  assertServed(feed, stop, nowSeconds);
   const departures = departuresFromFeed(feed, stop, nowSeconds);
   logger.debug(`Stop ${stopPlatformId(stop)}: ${departures.length} departure(s)`);
   return departures;

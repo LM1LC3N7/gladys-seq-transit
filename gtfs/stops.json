@@ -1,4 +1,4 @@
-{"generated":"2026-12-10","source":"https://gtfsrt.api.translink.com.au/GTFS/SEQ_GTFS.zip","terms":"https://www.translink.com.au/about-translink/open-data/terms-and-conditions","stops":[
+{"generated":"2026-12-31","source":"https://gtfsrt.api.translink.com.au/GTFS/SEQ_GTFS.zip","terms":"https://www.translink.com.au/about-translink/open-data/terms-and-conditions","stops":[
 ["000001","Herschel Street Stop 1 near North Quay",-27.467834,153.019079,["1"],["1"]],
 ["000003","Turbot Street Stop 3 near Albert St",-27.467009,153.023393,["3"],["3"]],
 ["000004","Turbot Street Stop 4 near Wharf St",-27.463306,153.028396,["4"],["4"]],
@@ -5885,6 +5885,7 @@
 ["200312","Holt St at Lavarack Ave",-27.432123,153.101191,["200312"],["200312"]],
 ["200313","Holt St at Kingsford Smith Drive",-27.42975,153.101827,["200313"],["200313"]],
 ["200314","Holt St at Kingsford Smith Drive",-27.429924,153.102099,["200314"],["200314"]],
+["200319","MacArthur Ave at Theodore St",-27.44016,153.077878,["200319"],["200319"]],
 ["200612","Moray St near Sydney St",-27.472164,153.045715,["200612"],["200612"]],
 ["202018","McComb St - 15",-27.44531,153.010469,["202018"],["202018"]],
 ["202019","McComb St - 15",-27.445151,153.010351,["202019"],["202019"]],
@@ -9467,6 +9468,7 @@
 ["311989","Maine Rd near Gerald Ave",-27.253472,153.089522,["311989"],["311989"]],
 ["311990","Maine Rd near Isobel St",-27.249959,153.090185,["311990"],["311990"]],
 ["311995","Kingsmill Rd at Robin Street",-27.605148,152.744668,["311995"],["311995"]],
+["312000","Collingwood Dr at Goss Drive",-27.620077,152.858121,["312000"],["312000"]],
 ["312003","Collingwood Dr at Paul Tully Avenue",-27.621656,152.857599,["312003"],["312003"]],
 ["312005","Eagle St near Bassili Dr hail 'n' ride",-27.622855,152.851666,["312005"],["312005"]],
 ["312006","Eagle St near Bassili Dr",-27.622736,152.851782,["312006"],["312006"]],
@@ -12062,7 +12064,7 @@
 ["320932","The Pines Shopping Centre, stop B",-28.134333,153.469769,["320932"],["320932"]],
 ["320934","Kerkin Rd S at Vanes Street",-27.828311,153.330605,["320934"],["320934"]],
 ["320935","Kerkin Rd S at Vanes Street",-27.82751,153.33056,["320935"],["320935"]],
-["320946","Palaszczuk Av at Mullins Av hail 'n' ride",-27.630867,152.856614,["320946"],["320946"]],
+["320946","Palaszczuk Av at Mullins Avenue",-27.630867,152.856614,["320946"],["320946"]],
 ["320957","Benowa Rd at Benowa State High School",-28.005074,153.390173,["320957"],["320957"]],
 ["320958","Benowa Rd at St Kevins Catholic Primary",-28.004951,153.390468,["320958"],["320958"]],
 ["320960","Middle St at Redlands RSL Services",-27.526442,153.278681,["320960"],["320960"]],
@@ -12325,6 +12327,7 @@
 ["322271","Collingwood Dr at Gibbs Avenue",-27.616753,152.858476,["322271"],["322271"]],
 ["322272","Collingwood Dr at Palaszczuk Avenue",-27.629987,152.856084,["322272"],["322272"]],
 ["322279","Redbank Plains Rd at Brennan Park",-27.645146,152.860207,["322279"],["322279"]],
+["322280","Augusta Pkwy at Eden Station Drive",-27.670327,152.896212,["322280"],["322280"]],
 ["322281","Redbank Plains Rd at Bronzewing Street",-27.640542,152.847825,["322281"],["322281"]],
 ["322282","Redbank Plains Rd at Mullins Street",-27.640788,152.849905,["322282"],["322282"]],
 ["322283","Mt Juillerat Dr at Pioneer Street",-27.664356,152.844791,["322283"],["322283"]],
@@ -12343,6 +12346,7 @@
 ["322303","Sunbird Dr at Coolabah Drive",-27.662089,152.836816,["322303"],["322303"]],
 ["322304","Sunbird Dr at Oakleigh Park",-27.667591,152.841951,["322304"],["322304"]],
 ["322305","Sunbird Dr at Oakleigh Park",-27.66749,152.84162,["322305"],["322305"]],
+["322306","Creekstone Av at Warrill Street",-27.666346,152.846363,["322306"],["322306"]],
 ["322307","Creekstone Ave at Warrill Street",-27.666274,152.846416,["322307"],["322307"]],
 ["322308","School Rd at Mountview Shopping Centre",-27.663573,152.85013,["322308"],["322308"]],
 ["322309","School Rd at Mountview Shopping Centre",-27.664583,152.850697,["322309"],["322309"]],
@@ -12433,6 +12437,7 @@
 ["322695","Margaret Street stop 94a",-27.473006,153.027656,["322695"],["322695"]],
 ["322710","Minchinton St near Omrah Av",-26.803134,153.13147,["322710"],["322710"]],
 ["322711","Minchinton St near Ormuz Av",-26.803117,153.131643,["322711"],["322711"]],
+["323034","Hub Cr at Johnson Road",-27.653121,152.996801,["323034"],["323034"]],
 ["323142","Maguire St near Porter St hail 'n' ride",-27.66386,152.778327,["323142"],["323142"]],
 ["323143","Maguire St near Porter St hail 'n' ride",-27.663654,152.778253,["323143"],["323143"]],
 ["600000","Bowen Hills station, platform 2",-27.44539,153.037634,["600000"],["600000"]],
@@ -12764,7 +12769,7 @@
 ["600487","Landsborough station, platform 1",-26.807956,152.966377,["600487"],["600487"]],
 ["600488","Landsborough station, platform 2",-26.808124,152.966364,["600488"],["600488"]],
 ["600489","Mooloolah station, platform 1",-26.765954,152.963262,["600489"],["600489"]],
-["600490","Eudlo station, platform 1",-26.72585,152.956754,["600490"],["600490"]],
+["600490","Eudlo station, platform 1 CLOSED until further notice",-26.72585,152.956754,["600490"],["600490"]],
 ["600491","Palmwoods station, platform 1",-26.688683,152.960756,["600491"],["600491"]],
 ["600492","Woombye station, platform 1",-26.66075,152.962797,["600492"],["600492"]],
 ["600493","Nambour station, platform 1",-26.625358,152.958068,["600493"],["600493"]],
@@ -12865,4 +12870,4 @@
 ["600879","Broadbeach South turnback",-28.035627,153.431113,["600879"],["600879"]],
 ["600880","Broadbeach South turnback",-28.036426,153.431447,["600880"],["600880"]],
 ["600882","Miami North station turnback",-28.065071,153.438736,["600882"],["600882"]]
-]}
+],"retired":["300200","311438","311439","311442","311444","312008","312009","312011","313468","317192","319088","320315","320317","322307","322316","322317","322325","322340","322405","322500","322501","322584","322694","600464"]}

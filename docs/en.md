@@ -176,15 +176,16 @@ been read for a while.
 
 ## Troubleshooting
 
-| Message or symptom                                   | What to do                                                                                             |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| "set the address of your house"                      | _Settings → Houses_: place the house on the map, then save the configuration of the integration again. |
-| "Gladys did not share the location of your house"    | Reinstall the integration and accept the location access, or type stop numbers.                        |
-| Nothing in the Discover tab                          | Read the message of the configuration page: it says what is missing.                                   |
-| "Stop … is not in the Brisbane stop list"            | Check the number on the sign. A brand new stop comes with the next version of the integration.         |
-| "Brisbane did not answer well lately: next try in …" | Nothing to do: the integration tries again by itself at that time; the devices show 999 / `Unknown`.   |
-| "… is no longer published at its address"            | The feed was moved or withdrawn: the devices stay unknown until it comes back or a new version.        |
-| A stop stays at 999                                  | No departure coming (at night), or a route filter matching no route of the stop.                       |
+| Message or symptom                                   | What to do                                                                                                                                               |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "set the address of your house"                      | _Settings → Houses_: place the house on the map, then save the configuration of the integration again.                                                   |
+| "Gladys did not share the location of your house"    | Reinstall the integration and accept the location access, or type stop numbers.                                                                          |
+| Nothing in the Discover tab                          | Read the message of the configuration page: it says what is missing.                                                                                     |
+| "Stop … is not in the Brisbane stop list"            | Check the number on the sign. A brand new stop comes with the next version of the integration.                                                           |
+| "Brisbane did not answer well lately: next try in …" | Nothing to do: the integration tries again by itself at that time; the devices show 999 / `Unknown`.                                                     |
+| "… is no longer published at its address"            | The feed was moved or withdrawn: the devices stay unknown until it comes back or a new version.                                                          |
+| A stop stays at 999                                  | No departure coming (at night), or a route filter matching no route of the stop.                                                                         |
+| "Stop no longer served"                              | The operator removed, moved or suspended this stop. Choose another one with "Find a stop"; the device works again by itself if the stop is served again. |
 
 ## Privacy, data and licences
 
