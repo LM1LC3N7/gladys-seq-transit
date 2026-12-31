@@ -146,3 +146,5 @@
 ## Next patch
 
 Next patch: the memory of a removed stop stays until the restart (src/scenes/triggers.js:83); a bus seen again just after it left starts its remaining thresholds; retry once an event Gladys refuses
+
+Next patch: say in the docs (EN, FR) that after an outage a threshold may start late, and advise {{minutes}} in the message
