@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-31
+
 ### Fixed
 
 - A stop Translink no longer serves said "No upcoming departure". The device, the dashboard card and the
@@ -83,7 +85,8 @@ the notes of the version's GitHub Release.
 - No Translink name or logo in Gladys ("Brisbane – …" devices): the open data
   terms reserve them to a prior approval.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-seq-transit/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-seq-transit/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/LM1LC3N7/gladys-seq-transit/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/LM1LC3N7/gladys-seq-transit/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/LM1LC3N7/gladys-seq-transit/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LM1LC3N7/gladys-seq-transit/releases/tag/v0.1.1
