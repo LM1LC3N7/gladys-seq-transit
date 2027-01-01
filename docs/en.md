@@ -79,10 +79,11 @@ are grey: "~12 min" means "scheduled in 12 minutes".
   0.6 MB compressed, as of December 2026): about 0.8 GB a day at one read a
   minute. On a metered connection, raise the departures interval.
 - **Vehicles not tracked yet**: the feed only announces a trip when it is under way or
-  about to start. The timetable of the stop completes it (grey,
+  starts within the hour. The timetable of the stop completes it (grey,
   with a **~**). A vehicle shows once: as soon as it is tracked, its prediction replaces
   the scheduled time. A trip cancelled in the feed, a stop it skips and a vehicle seen
-  going by are not shown.
+  going by are not shown, nor is one nobody can board: it ends its trip at
+  the stop, or only lets passengers off.
 - **A time marked ~ is not a promise**: the trip may have been cancelled, or the vehicle
   may have gone by early, without the feed saying so. A vehicle late to leave its first
   stop goes off the list 30 seconds after its scheduled time, and comes back once it is
@@ -187,11 +188,14 @@ been read for a while.
 
 - **Departure approaching**: a bus, train, ferry or tram **tracked live** gets under 1, 2, 3, 5, 10
   or 15 minutes. Example: "when the 333 is 5 minutes away, turn the hall light on".
-  The scenes you already have keep working, without any change.
+  The scenes you already have keep working, without any change, except for a vehicle
+  nobody can board there (the end of its trip, or a stop to get off only): it is not shown
+  any more, and starts no scene.
 - **Departure approaching (choice)**: the same, with one more choice, **Departures that
   count**. "Tracked live only", the initial setting, is the trigger above. "Also
   scheduled, not tracked" counts the times marked **~** too: the scene may then start for
-  a vehicle that comes much later, has gone by early, or does not run.
+  a vehicle that comes much later, has gone by early, or does not run. It does not start
+  for a vehicle no longer tracked that was last more than 2 minutes early or late.
 - For both:
   - A vehicle starts the scene once per passage for a given number of minutes, even when
     its time swings, or when it is first scheduled, then tracked (restarting the

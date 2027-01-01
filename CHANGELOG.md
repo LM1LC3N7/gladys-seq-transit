@@ -22,13 +22,20 @@ the notes of the version's GitHub Release.
   of 999. For shorter failures the last good read stays in use.
 - A stop number the network does not have is no longer said to be a failure of Translink: the device
   reads "Unknown stop: check its number".
+- When the feed lists a ferry a second time with wrong times (F1, 2027-01-01), its stops no longer say
+  "0 min", nor does it start a scene.
 - An event Gladys refuses is sent once more, at the next read, if it still holds. A vehicle that has
   already left starts no scene.
+
+### Changed
+
+- A vehicle nobody can board at the stop (it ends its trip there, or only lets passengers off) is no
+  longer shown and no longer starts a scene. A stop where every trip ends now says "No upcoming departure" (999).
 
 ### Added
 
 - Scene trigger "Departure approaching (choice)": tracked live only, or also scheduled. Scenes made with
-  "Departure approaching" keep working unchanged, for the vehicles tracked live.
+  "Departure approaching" need no change: they still start for the vehicles tracked live.
 - Scene variables "Tracked live (yes/no)" and "Tracked or scheduled", for both triggers and for "Read the
   next departures", which also gets "Following one tracked live".
 

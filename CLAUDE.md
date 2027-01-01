@@ -197,6 +197,10 @@ What holds the two sources together (same code as `gladys-rome-transit`):
   listed, the vehicle has gone by; after the last one, the feed does not say yet; between
   two of them, the trip does not serve it (`realtime.holesNotServed`: the feed lists every
   stop of a trip, but for a train sent to another platform, a trip of its own type).
+- **A ferry may be listed with its next trip** under the same trip_id (F1, 2027-01-01: 32
+  stops instead of 18, the second loop "in 1 minute" everywhere, delays of four days). An
+  update with a delay of more than a day is left out by the decoder (`isOfAnotherTrip`); a
+  later call with an earlier time at the same stop, by the board (`isOutOfOrder`).
 - **The last stop a trip lists** is its terminus only when the timetable is known there and
   has no departure of the trip.
 - **What is unknown is said** (`incomplete`, or an error with a `userMessage`), never "no
