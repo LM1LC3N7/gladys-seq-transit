@@ -85,9 +85,8 @@ Les passages suivis en temps réel sont en vert. Les horaires prévus portent un
   route ou part dans l’heure. Les horaires prévus de l’arrêt le
   complètent (en gris, avec un **~**). Un véhicule n’apparaît qu’une fois : dès qu’il est
   suivi, sa prévision remplace l’heure prévue. Un trajet annulé dans le flux, un arrêt
-  qu’il saute et un véhicule vu passer ne sont pas affichés, ni un véhicule où
-  personne ne peut monter : il termine sa course à l’arrêt, ou ne s’y arrête que
-  pour la descente.
+  qu’il saute et un véhicule vu passer ne sont pas affichés, ni un véhicule qui
+  termine sa course à l’arrêt.
 - **Une heure marquée ~ n’est pas une promesse** : le passage peut avoir été supprimé, ou
   le véhicule être passé en avance, sans que le flux l’annonce. Un véhicule en retard au
   départ de son premier arrêt quitte la liste 30 secondes après son heure prévue, et
@@ -197,8 +196,8 @@ alertes date de plus de 10 minutes, ou n’a pas été lu depuis un moment.
 
 - **Passage imminent** : un bus, un train, un ferry ou un tramway **suivi en direct** passe
   sous 1, 2, 3, 5, 10 ou 15 minutes. Vos scènes existantes continuent de fonctionner, sans
-  rien changer, sauf pour un véhicule où personne ne peut monter (fin de sa course, ou
-  arrêt de descente seulement) : il n’est plus affiché et ne lance plus de scène.
+  rien changer, sauf pour un véhicule qui termine sa course à l’arrêt : il n’est plus
+  affiché et ne lance plus de scène.
   Exemple : « quand le 333 est à 5 minutes, allumer la lumière de l’entrée ».
 - **Passage imminent (au choix)** : le même, avec un choix de plus, **Passages pris en
   compte**. « Suivis en direct seulement », le réglage de départ, est le déclencheur
