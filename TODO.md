@@ -148,3 +148,5 @@
 - **Known limits of the scheduled departures**: one may be a trip that does not run, when
   the feed says nothing of it. At the first read after a start, a vehicle that went by
   early while the feed no longer lists the stop may show until its scheduled time.
+
+Next patch: a bus listed twice with normal delays (line 665) leaves its stop at « 0 min » for 20 to 40 min (src/api/board.js:248, already so in 0.1.4); outage messages without a number of minutes
